@@ -330,11 +330,11 @@ async function runUpdate(options) {
   let merge = null;
   if (!adopting && inspection.conflicts.length > 0) {
     const currentVersion = await readKitVersion(assetsRoot);
-    const { bases, reasons } = await rebuildBase(previousLock, inspection.conflicts, {
+    const { bases, reasons, versions } = await rebuildBase(previousLock, inspection.conflicts, {
       currentVersion,
       currentPlan: (configuration) => buildPlan({ assetsRoot, skillsRoot, ...configuration }),
     });
-    merge = { bases, reasons, version: currentVersion };
+    merge = { bases, reasons, versions, version: currentVersion };
     inspection = await inspectUpdate(cwd, plan, { previousLock: baseline, force: options.force, merge });
   }
   const { contents: _contents, ...report } = inspection;

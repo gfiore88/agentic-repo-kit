@@ -2,7 +2,7 @@ import { access, lstat, mkdir, readFile, readdir, rmdir, unlink, writeFile } fro
 import path from "node:path";
 import { isUserOwnedPath } from "./catalog.mjs";
 import { inspectScaffoldLock } from "./lock.mjs";
-import { isRewritten, kitChanges, mergeThreeWay } from "./merge.mjs";
+import { isRewritten, kitChanges, mergeThreeWay, movePins, pinnedVersion } from "./merge.mjs";
 import { sha256 } from "./plan.mjs";
 
 export { isUserOwnedPath };
@@ -156,14 +156,18 @@ export async function inspectUpdate(cwd, plan, { previousLock = null, force = fa
     else if (file.path === "scaffold.lock" || previous.get(file.path) === sha256(current) || force) updated.push(file.path);
     else if (!merge) conflicts.push(file.path);
     else if (merge.bases.has(file.path)) {
-      const base = merge.bases.get(file.path);
-      if (isRewritten(base, current)) {
-        const changes = kitChanges(file.path, base, file.content);
+      const original = merge.bases.get(file.path);
+      if (isRewritten(original, current)) {
+        const changes = kitChanges(file.path, original, file.content);
         if (changes.length === 0) retained.push(file.path);
-        else rewritten.push({ path: file.path, since: lockedVersion(previousLock, file.path), changes });
+        else rewritten.push({ path: file.path, since: merge.versions?.get(file.path) ?? lockedVersion(previousLock, file.path), changes });
         continue;
       }
-      const result = mergeThreeWay(base, current, file.content, { version: merge.version });
+      // The kit's own pins and a final blank line that the kit no longer writes are
+      // not changes of the owner or of the kit (ADR-0044).
+      const pin = pinnedVersion(original);
+      const base = movePins(original, pin, merge.version).replace(/\n{2,}$/, "\n");
+      const result = mergeThreeWay(base, movePins(current, pin, merge.version), file.content, { version: merge.version });
       if (!result) kept.push({ path: file.path, reason: "the file is too large to merge" });
       else if (result.content === current) retained.push(file.path);
       else {
