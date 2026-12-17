@@ -4,9 +4,9 @@ All notable changes to Agentic Repository Kit are documented here.
 
 The project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.20.0] - 2026-12-17
 
-Fewer files to merge by hand after `update`. Decision recorded in `ADR-0044`.
+Fewer files to merge by hand after `update`. Decision recorded in `ADR-0044`; release recorded in `ADR-0045`.
 
 ### Changed
 
