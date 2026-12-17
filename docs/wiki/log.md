@@ -7,6 +7,11 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] release | 0.18.0 publication check
+
+- The npm registry lists `latest` 0.18.0 with an SLSA v1 provenance attestation. The package has no dependencies and no install scripts. `npx` could not find the version for several minutes after the workflow finished.
+- `npx agentic-repo-kit@0.18.0 update --yes` merged a customized `AGENTS.md` in a repository initialized with 0.17.0 and moved all 18 version pins. `status` then named an instruction with two friction entries and suggested a review.
+
 ## [2026-12-17] release | 0.18.0
 
 - Accepted ADR-0040 and released the ADR-0039 work as 0.18.0 (SemVer minor), with the same procedure as 0.16.0; published via the GitHub release and the Trusted Publishing workflow.
