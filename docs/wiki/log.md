@@ -7,6 +7,10 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] decision | Durable friction diagnoses proposed
+
+- Proposed ADR-0039 for issue #16. In one private project, 10 of 100 closing diagnoses were classified `Agent Method` and none produced a proposal file. Three sessions repeated a variant of a problem that an approved rule was meant to prevent, and no session could see the others. The ADR keeps diagnoses in the log and reports repeated instructions. Implementation waits for the owner's acceptance.
+
 ## [2026-12-17] release | 0.17.0 publication check
 
 - The npm registry lists `latest` 0.17.0 with an SLSA v1 provenance attestation, about two minutes after the workflow finished. The package has no dependencies and no install scripts. The npm page of 0.17.0 shows the current README and loads the diagram.
