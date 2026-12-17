@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createUi, isInteractive, renderHeader, renderInitPlan } from "../plugins/agentic-repo/scripts/lib/ui.mjs";
+import { createUi, isInteractive, renderHeader, renderInitPlan, renderUpdatePlan } from "../plugins/agentic-repo/scripts/lib/ui.mjs";
 
 const env = { TERM: "xterm-256color" };
 const terminal = (depth, columns = 100) => ({ isTTY: true, columns, getColorDepth: () => depth });
@@ -47,4 +47,13 @@ test("narrow or non-Unicode terminals get a text header, and non-Unicode ones AS
   assert.equal(ascii.line("success", "Done."), "  + Done.\n");
   assert.match(renderInitPlan(ascii, plan), / x conflict CLAUDE\.md\n/);
   assert.equal(createUi(terminal(1), { env: { WT_SESSION: "1" }, platform: "win32" }).unicode, true);
+});
+
+test("the update plan lists the kit's changes to a rewritten file after the plan", () => {
+  const empty = { updated: [], created: [], merged: [], retained: [], removed: [], keptOrphans: [], preserved: [], unchanged: [], conflicted: [], kept: [], conflicts: [] };
+  const rewritten = [{ path: "AGENTS.md", since: "1.0.0", changes: [{ section: "Work", removed: ["Old rule."], added: ["New rule."] }] }];
+  const text = renderUpdatePlan(createUi(terminal(1), { env, platform: "linux" }), { ...plan, adopting: false, lowRisk: "enabled", inspection: { ...empty, rewritten } });
+  assert.match(text, /0 conflicts/);
+  assert.match(text, /keep +AGENTS\.md \(rewritten by you; 1 kit change listed below\)\n\nKit changes in AGENTS\.md since 1\.0\.0\./);
+  assert.match(text, /\n {2}Work\n {4}- Old rule\.\n {4}\+ New rule\.\n/);
 });

@@ -200,6 +200,7 @@ export function renderUpdatePlan(ui, { cwd, version, adopting, runtimes, profile
   const rows = [
     ...UPDATE_ROWS.flatMap(([key, label, color, note]) => inspection[key].map((file) => [label, style[color], file, note])),
     ...inspection.kept.map((item) => ["keep", style.yellow, item.path, `yours; kit changes not applied: ${item.reason}`]),
+    ...inspection.rewritten.map((item) => ["keep", style.yellow, item.path, rewrittenNote(item)]),
     ...inspection.conflicts.map((file) => ["conflict", style.red, file, adopting ? "differs from this version" : "modified by you"]),
   ];
   if (rows.length > 0) text += "\n";
@@ -207,7 +208,25 @@ export function renderUpdatePlan(ui, { cwd, version, adopting, runtimes, profile
     const name = color === style.dim ? style.dim(file) : file;
     text += field(ui, "", `${color(label.padEnd(8))} ${name}${note ? ` ${style.dim(`(${note})`)}` : ""}`);
   }
+  if (inspection.rewritten.length > 0) text += `\n${renderKitChanges(ui, inspection.rewritten)}`;
   return `${text}\n`;
+}
+
+export function rewrittenNote({ changes }) {
+  return `rewritten by you; ${changes.length} kit ${changes.length === 1 ? "change" : "changes"} listed below`;
+}
+
+// What the kit changed in files that the owner rewrote (ADR-0041).
+export function renderKitChanges(ui, rewritten) {
+  const { style } = ui;
+  return rewritten.map(({ path: file, since, changes }) => [
+    `${style.bold(`Kit changes in ${file}${since ? ` since ${since}` : ""}`)}. update does not touch this file, because little of the kit's text is left in it. You decide what to bring over:\n`,
+    ...changes.map(({ section, removed, added }) => [
+      `\n${section ? `  ${style.bold(section)}\n` : ""}`,
+      ...removed.map((line) => style.red(`    - ${line}`.trimEnd()).concat("\n")),
+      ...added.map((line) => style.green(`    + ${line}`.trimEnd()).concat("\n")),
+    ].join("")),
+  ].join("")).join("\n");
 }
 
 export function renderNextSteps(ui) {

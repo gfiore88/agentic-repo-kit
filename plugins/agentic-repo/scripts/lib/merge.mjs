@@ -6,6 +6,13 @@ const SEPARATOR = "=======";
 const THEIRS_MARKER_PREFIX = ">>>>>>> agentic-repo-kit";
 // Myers' algorithm keeps one frontier per edit step; this bound keeps memory small.
 const MAX_LINES = 20000;
+// A file that keeps less than this share of the kit's lines is the owner's own
+// document (ADR-0041). Shorter files are always merged: one edit moves the share too much.
+const REWRITTEN_SHARE = 0.2;
+const REWRITTEN_MIN_LINES = 10;
+
+// Blank lines, rules, and code fences say nothing about what a text contains.
+const hasText = (line) => /[\p{L}\p{N}]/u.test(line);
 
 export function hasConflictMarkers(content) {
   return new RegExp(`^${OURS_MARKER}\\r?$`, "m").test(content)
@@ -73,13 +80,27 @@ function matchLines(a, b) {
   return pairs;
 }
 
-// Regions of `base` that `other` replaced: { start, end, lines } in base indexes.
+// Matched lines that hold a change in place (ADR-0041). A run of equal lines without
+// any text is coincidence: it would attach the kit's changes to unrelated sections.
+function commonLines(base, other) {
+  const runs = [];
+  for (const pair of matchLines(base, other)) {
+    const run = runs.at(-1);
+    const last = run?.at(-1);
+    if (last && pair[0] === last[0] + 1 && pair[1] === last[1] + 1) run.push(pair);
+    else runs.push([pair]);
+  }
+  return runs.filter((run) => run.some(([index]) => hasText(base[index]))).flat();
+}
+
+// Regions of `base` that `other` replaced: { start, end, lines } in base indexes,
+// with `at`, the index of `lines` in `other`.
 function changes(base, other) {
   const hunks = [];
   let i = 0;
   let j = 0;
-  for (const [baseIndex, otherIndex] of [...matchLines(base, other), [base.length, other.length]]) {
-    if (baseIndex > i || otherIndex > j) hunks.push({ start: i, end: baseIndex, lines: other.slice(j, otherIndex) });
+  for (const [baseIndex, otherIndex] of [...commonLines(base, other), [base.length, other.length]]) {
+    if (baseIndex > i || otherIndex > j) hunks.push({ start: i, end: baseIndex, lines: other.slice(j, otherIndex), at: j });
     i = baseIndex + 1;
     j = otherIndex + 1;
   }
@@ -162,4 +183,50 @@ export function mergeThreeWay(base, ours, theirs, { version = null } = {}) {
   }
   output.push(...baseLines.slice(cursor));
   return { content: output.join(""), conflicts };
+}
+
+// Whether the owner replaced the kit's text with a document of their own (ADR-0041).
+export function isRewritten(base, ours) {
+  const kitLines = base.split(/\r?\n/).filter(hasText);
+  if (kitLines.length < REWRITTEN_MIN_LINES) return false;
+  const present = new Set(ours.split(/\r?\n/));
+  return kitLines.filter((line) => present.has(line)).length / kitLines.length < REWRITTEN_SHARE;
+}
+
+function trimBlank(lines) {
+  const text = lines.map((line) => line.replace(/\r?\n$/, ""));
+  while (text.length > 0 && text[0].trim() === "") text.shift();
+  while (text.length > 0 && text.at(-1).trim() === "") text.pop();
+  return text;
+}
+
+const headingText = (line) => /^#{1,6}\s+(.+?)\s*$/.exec(line ?? "")?.[1] ?? null;
+
+// The heading above `index`, ignoring lines inside code fences.
+function sectionAt(lines, index) {
+  let fenced = false;
+  let section = null;
+  for (const line of lines.slice(0, index)) {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    else if (!fenced) section = headingText(line) ?? section;
+  }
+  return section;
+}
+
+// What the kit changed between two versions of its text, for an owner who decides what
+// to bring over: { section, removed, added } per change. Version pins change at every
+// release and are not listed.
+export function kitChanges(relative, base, theirs) {
+  const pin = /agentic-repo-kit@\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]*[0-9A-Za-z])?/g;
+  const unpinned = (text) => text.replace(pin, "agentic-repo-kit");
+  const before = splitLines(base);
+  const after = splitLines(theirs);
+  const markdown = relative.endsWith(".md");
+  return changes(before.map(unpinned), after.map(unpinned)).flatMap(({ start, end, lines, at }) => {
+    const removed = trimBlank(before.slice(start, end));
+    const added = trimBlank(after.slice(at, at + lines.length));
+    if (removed.length === 0 && added.length === 0) return [];
+    const section = markdown ? headingText((added.length > 0 ? added : removed)[0]) ?? sectionAt(after, at) : null;
+    return [{ section, removed, added }];
+  });
 }
