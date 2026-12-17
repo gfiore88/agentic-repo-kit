@@ -1,7 +1,8 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { isUserOwnedPath } from "./catalog.mjs";
-import { lintKnowledge, scalarValue } from "./knowledge.mjs";
+import { lintKnowledge, MISSING_INDEX, scalarValue } from "./knowledge.mjs";
+import { inspectScaffoldLock } from "./lock.mjs";
 import { hasConflictMarkers } from "./merge.mjs";
 
 const ADR_STATUSES = new Set(["Proposed", "Accepted", "Rejected", "Superseded", "Deprecated"]);
@@ -233,8 +234,18 @@ export async function verifyGovernance(cwd, { changedFiles = null, adrReferences
   const violations = [];
 
   let knowledge = null;
-  try { knowledge = await lintKnowledge(cwd); } catch {
-    // No knowledge base to lint is not a governance violation on its own.
+  try { knowledge = await lintKnowledge(cwd); } catch (error) {
+    // A checkout without the kit's files has no knowledge base to lint: the kit can be
+    // private (`--git-exclude`). Any other failure means it was not checked (ADR-0043).
+    const missing = error.code === MISSING_INDEX;
+    if (!missing || (await inspectScaffoldLock(cwd)).state !== "missing") {
+      violations.push({
+        kind: "knowledge",
+        detail: missing
+          ? "docs/wiki/index.md is missing: restore it from Git, or run `npx agentic-repo-kit update` to create a new one"
+          : `the knowledge base cannot be checked: ${error.message}`,
+      });
+    }
   }
   if (knowledge) {
     for (const [category, describe] of Object.entries(KNOWLEDGE_FINDINGS)) {
