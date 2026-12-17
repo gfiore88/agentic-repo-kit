@@ -4,9 +4,9 @@ All notable changes to Agentic Repository Kit are documented here.
 
 The project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.19.0] - 2026-12-17
 
-`update` respects an `AGENTS.md` that you rewrote. Decision recorded in `ADR-0041`.
+`update` respects an `AGENTS.md` that you rewrote. Decision recorded in `ADR-0041`; release recorded in `ADR-0042`.
 
 ### Changed
 
