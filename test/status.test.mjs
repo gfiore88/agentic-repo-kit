@@ -127,6 +127,58 @@ test("status finds the latest log entries in either log order", async () => {
   }
 });
 
+function friction(date, description, instruction) {
+  return [`## [${date}] friction | ${description}`, "", "- Class: Agent Method", ...(instruction === undefined ? [] : [`- Instruction: ${instruction}`]), "- Outcome: recorded"].join("\n");
+}
+
+async function withLog(entries) {
+  const dir = await tempDir();
+  await mkdir(path.join(dir, "docs/wiki"), { recursive: true });
+  await writeFile(path.join(dir, "docs/wiki/log.md"), `# Knowledge Log\n\n${entries.join("\n\n")}\n`, "utf8");
+  return dir;
+}
+
+test("status reports instructions with repeated friction since the last instruction review", async () => {
+  const entries = [
+    friction("2026-01-01", "before the review", "AGENTS.md, Commit discipline"),
+    "## [2026-01-02] review | instructions: kept all rules",
+    "## [2026-01-03] review | security of the login page",
+    friction("2026-01-03", "pipe hid a failure", "AGENTS.md, Commit discipline"),
+    friction("2026-01-04", "no instruction applied", "none"),
+    friction("2026-01-05", "no instruction applied again", "None."),
+    friction("2026-01-06", "incomplete entry"),
+    friction("2026-01-07", "pipe hid a failure again", "`AGENTS.md`: commit  discipline"),
+    "```markdown\n" + friction("2026-01-08", "example", "AGENTS.md, Commit discipline") + "\n```",
+  ];
+  for (const ordered of [entries, [...entries].reverse()]) {
+    const dir = await withLog(ordered);
+    const { friction: report } = await collectStatus(dir);
+    assert.equal(report.sinceReview, 5);
+    assert.equal(report.lastReview, "2026-01-02");
+    assert.deepEqual(report.repeated.map(({ count }) => count), [2], "different punctuation and case count as the same instruction");
+    assert.match(report.repeated[0].instruction, /commit\s+discipline/i);
+    assert.equal(report.reviewSuggested, true);
+    const { out } = await run(["status", "--cwd", dir]);
+    assert.match(out, /^Friction entries since the last instruction review: 5/m);
+    assert.match(out, /^ {2}2x .*commit discipline$/im);
+    assert.match(out, /suggest an instruction review/i);
+  }
+});
+
+test("single friction entries are counted without suggesting a review until there are ten", async () => {
+  const many = (count) => Array.from({ length: count }, (_, index) => friction("2026-01-01", `case ${index}`, `AGENTS.md, Section ${index}`));
+  const nine = (await collectStatus(await withLog(many(9)))).friction;
+  assert.deepEqual(nine, { sinceReview: 9, lastReview: null, repeated: [], reviewSuggested: false });
+  assert.equal((await collectStatus(await withLog(many(10)))).friction.reviewSuggested, true);
+});
+
+test("a log without friction adds nothing to the digest", async () => {
+  const dir = await withLog(["## [2026-01-01] ingest | first"]);
+  assert.deepEqual((await collectStatus(dir)).friction, { sinceReview: 0, lastReview: null, repeated: [], reviewSuggested: false });
+  assert.doesNotMatch((await run(["status", "--cwd", dir])).out, /[Ff]riction/);
+  assert.equal((await collectStatus(await tempDir())).friction.sinceReview, 0);
+});
+
 test("status writes nothing", async () => {
   const dir = await tempDir();
   await run(["init", "--yes", "--cwd", dir, "--runtime", "claude-code"]);

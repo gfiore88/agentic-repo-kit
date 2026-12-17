@@ -98,7 +98,8 @@ Append one entry per operation to `docs/wiki/log.md`, using a fixed greppable he
 ```
 
 `<tag>` is one of `ingest`, `query`, `lint`, `rename`, or `delete`; lifecycle work uses
-`decision`, `implementation`, `routine`, or `release`. Follow the header with one
+`decision`, `implementation`, `routine`, or `release`. Self-annealing uses `friction` and
+`review`, with the formats in the `anneal-agent-directives` skill. Follow the header with one
 bullet per file created or updated.
 
 ## Workflows

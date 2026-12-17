@@ -4,7 +4,7 @@ This repository is both a software workspace and a persistent, Git-versioned kno
 
 ## Session bootstrap
 
-1. Run `npx agentic-repo-kit status`, which is pinned to the kit version that generated this repository (`update` refreshes the pin). This read-only digest reports kernel and knowledge health, every ADR and PRD with its status (open records first), pending annealing proposals, ADR number collisions, and the latest log entries. If the command cannot run, read the latest entries in `docs/wiki/log.md` instead.
+1. Run `npx agentic-repo-kit status`, which is pinned to the kit version that generated this repository (`update` refreshes the pin). This read-only digest reports kernel and knowledge health, every ADR and PRD with its status (open records first), pending annealing proposals, instructions with repeated friction, ADR number collisions, and the latest log entries. If the command cannot run, read the latest entries in `docs/wiki/log.md` instead.
 2. Read `docs/wiki/index.md` to locate relevant knowledge.
 3. Open only the PRD/specification, ADRs, and topic pages that the digest and the index show are relevant to the task.
 4. Consult `.agents/registry.md` and select the smallest suitable specialist role.
@@ -46,12 +46,17 @@ Completion requires acceptance criteria, tests, static checks, security review p
 - **Action**: No directive changes required (or: `PENDING` proposal created in `.agents/annealing/proposals/`).
 ```
 
+The block disappears with the chat. When its class is not `None`, or when the friction involved an existing instruction, also add a `friction` entry to `docs/wiki/log.md`. The format is in `.agents/skills/anneal-agent-directives/references/annealing-process.md`.
+
 ## Governed self-annealing
 
 - Finish and validate the current task before retrospective optimization.
 - The `run-evidence-analyst` diagnoses observable evidence and chooses the durable destination.
 - Only an `Agent Method` diagnosis may proceed to `directive-diff-author`.
 - The diff author proposes a minimal patch but never edits the target directive.
+- For a generalizable `Agent Method` diagnosis, create the `PENDING` proposal file in the same task instead of offering it in the chat. The file changes no rule, so creating it needs no permission.
+- Before you conclude that an existing instruction already covers the case, search the log for earlier `friction` entries about it. A second case means that the instruction does not work as written: propose a revision.
+- When `status` suggests an instruction review, tell the owner. A review can also propose to merge or remove instructions, through the same approval.
 - A human must mark the proposal `APPROVED`; only then may an agent apply the exact accepted diff and validate it.
 - Facts go to the wiki, decisions to ADRs, capability gaps to tooling, defects to code and regression tests, and one-off incidents to the run log.
 - Never weaken tests, policy, permissions, or acceptance criteria to make an annealing proposal look successful.

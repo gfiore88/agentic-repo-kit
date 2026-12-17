@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildPlan } from "../plugins/agentic-repo/scripts/lib/plan.mjs";
 import { applyPlan, isUserOwnedPath } from "../plugins/agentic-repo/scripts/lib/writer.mjs";
+import { collectStatus } from "../plugins/agentic-repo/scripts/lib/status.mjs";
 import { createGovernedArtifact } from "../plugins/agentic-repo/scripts/lib/artifacts.mjs";
 import { lintKnowledge, maskFencedCode, scalarValue } from "../plugins/agentic-repo/scripts/lib/knowledge.mjs";
 
@@ -364,4 +365,19 @@ test("knowledge lint reads frontmatter values with trailing YAML comments", asyn
   await writeFile(indexFile, `${await readFile(indexFile, "utf8")}\n- [Commented](commented.md)\n- [Empty](empty-sources.md)\n`, "utf8");
   const result = await lintKnowledge(cwd);
   assert.deepEqual(result.frontmatterIssues, [{ file: "docs/wiki/empty-sources.md", issue: "fact-bearing page missing non-empty sources" }]);
+});
+
+test("the contract keeps friction diagnoses, and its example is a valid log entry that status reads", async () => {
+  const dir = await initializedRepository();
+  const contract = await readFile(path.join(dir, "AGENTS.md"), "utf8");
+  assert.match(contract, /`friction` entry/);
+  assert.match(contract, /instead of offering it/);
+  const reference = ".agents/skills/anneal-agent-directives/references/annealing-process.md";
+  assert.ok(contract.includes(reference), "the contract names the format reference");
+  const example = (await readFile(path.join(dir, reference), "utf8")).match(/```markdown\n(## \[[\s\S]*?)```/)[1];
+  const log = path.join(dir, "docs/wiki/log.md");
+  await writeFile(log, `${await readFile(log, "utf8")}\n${example}\n${example}`, "utf8");
+  assert.equal((await lintKnowledge(dir)).ok, true);
+  const status = await collectStatus(dir);
+  assert.deepEqual([status.friction.sinceReview, status.friction.repeated.length], [2, 1]);
 });
