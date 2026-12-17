@@ -96,6 +96,8 @@ The process loses its evidence before the owner can use it. A longer report in t
 - **IMP-002**: Write the tests first: no entries, entries before and after a review, repeated and differently worded instructions, incomplete entries, and `--json`.
 - **IMP-003**: Success measure, checked after a month in the same project: every `Agent Method` diagnosis has an entry, and every repeated instruction has a proposal. If agents do not write the entries, the instructions alone are not enough, and a check in `verify` is the next option.
 - **IMP-004**: The counts come from a text search of local session files, with duplicates from resumed sessions removed. They cover one project, one owner, and one tool. They show where evidence is lost, not how often that happens elsewhere.
+- **IMP-005**: Clarified during implementation: the review entry is written as `review | instructions: ...`, so that reviews of other things do not reset the count. `status` ignores case, spacing, and punctuation when it compares instructions.
+- **IMP-006**: Trial before the merge: a new Claude Code agent closed a task in a test repository where the log already had one entry about the same instruction. It was not told what was being tested. It added the friction entry, recognized the second case, created the `PENDING` proposal, and left `AGENTS.md` unchanged. This is one run with a clearly described incident. It does not show how often agents notice friction on their own.
 
 ## References
 

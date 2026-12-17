@@ -7,6 +7,11 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] implementation | Friction diagnoses are kept
+
+- Accepted and implemented ADR-0039 for issue #16. The contract, the annealing skill, and the task lifecycle ask for a `friction` log entry, and `status` reports repeated instructions and suggests a review.
+- In one trial, a new agent that did not know the purpose of the test recorded the friction, recognized it as the second case for the same instruction, and created a `PENDING` proposal.
+
 ## [2026-12-17] decision | Durable friction diagnoses proposed
 
 - Proposed ADR-0039 for issue #16. In one private project, 10 of 100 closing diagnoses were classified `Agent Method` and none produced a proposal file. Three sessions repeated a variant of a problem that an approved rule was meant to prevent, and no session could see the others. The ADR keeps diagnoses in the log and reports repeated instructions. Implementation waits for the owner's acceptance.

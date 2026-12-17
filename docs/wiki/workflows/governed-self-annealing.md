@@ -2,7 +2,7 @@
 type: concept
 title: Governed Self-Annealing
 created: 2026-08-31
-updated: 2026-11-13
+updated: 2026-12-17
 ---
 
 # Governed Self-Annealing
@@ -20,3 +20,6 @@ This boundary prevents silent self-modification, knowledge laundering, instructi
 
 The end-of-task closure block uses four coarse classes that map onto the run-diagnosis destinations: `None` covers runs without friction and `One-Off` incidents, `Agent Method` is the only class that enters Stage 2, `Product/Domain Scope` covers `Domain Fact`, `Architectural Decision`, and `Product Defect`, and `Tooling Gap` covers `Capability` ([ADR-0015](../../adr/adr-0015-run-efficiency-hardening-of-the-generated-kernel.md)).
 
+## Durable diagnoses
+
+Diagnoses are kept as `friction` entries in the knowledge log when the class is not `None` or an existing instruction was involved. A generalizable method problem becomes a `PENDING` proposal in the same task. `status` counts the entries since the last `review | instructions` entry and names repeated instructions, because a single session cannot see that a problem came back ([ADR-0039](../../adr/adr-0039-keep-friction-diagnoses-and-detect-repeats.md)).
