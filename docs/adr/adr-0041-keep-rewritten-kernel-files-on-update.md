@@ -1,6 +1,6 @@
 ---
 title: "ADR-0041: Keep Rewritten Kernel Files on Update"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-17"
 authors: "Giovanni Fiore"
 tags: ["update", "merge", "agents-md", "safety"]
@@ -12,7 +12,7 @@ superseded_by: ""
 
 ## Status
 
-**Proposed**. Implementation waits for the owner's acceptance.
+**Accepted** by Giovanni Fiore on 2026-12-17 ("Accetto l'ADR-0041").
 
 ## Context
 
