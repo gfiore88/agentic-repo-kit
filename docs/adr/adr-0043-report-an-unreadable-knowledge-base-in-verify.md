@@ -1,6 +1,6 @@
 ---
 title: "ADR-0043: Report an Unreadable Knowledge Base in verify"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-17"
 authors: "Giovanni Fiore"
 tags: ["verify", "knowledge-lint", "ci", "hooks"]
@@ -12,7 +12,7 @@ superseded_by: ""
 
 ## Status
 
-**Proposed**. Implementation waits for the owner's acceptance.
+**Accepted** by Giovanni Fiore on 2026-12-17 ("Accetto l'ADR-0043").
 
 ## Context
 
