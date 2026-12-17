@@ -1,6 +1,6 @@
 ---
 title: "ADR-0038: Minor Release 0.17.0"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-17"
 authors: "Giovanni Fiore"
 tags: ["release", "npm", "semver"]
@@ -12,7 +12,7 @@ superseded_by: ""
 
 ## Status
 
-**Proposed**. Giovanni Fiore asked to prepare the release ("Merge e prepara 0.17.0"). Publication waits for his explicit acceptance.
+**Accepted** by Giovanni Fiore on 2026-12-17 ("Accetto, pubblica"), after the pre-publish checks.
 
 ## Context
 
