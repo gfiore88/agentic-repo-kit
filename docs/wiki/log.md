@@ -7,6 +7,10 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] decision | Minor release 0.16.0 proposed
+
+- Proposed ADR-0036 for the ADR-0034 and ADR-0035 work. The pull request contains the version and changelog. The tag and the npm publication wait for the owner's acceptance.
+
 ## [2026-12-17] implementation | Existing Git hooks are kept
 
 - Accepted and implemented ADR-0035 for issue #6. `--enforce hooks` never replaces an existing hook setup, and `doctor` and `status` report the hook state.
