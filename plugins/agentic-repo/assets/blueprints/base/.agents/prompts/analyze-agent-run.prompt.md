@@ -10,6 +10,8 @@ Extract the final outcome, failures, retries, avoidable steps, tool misuse, rele
 - Goal reached and validated: Yes | No
 - Evidence:
 - Root cause:
+- Instruction involved:
+- Earlier friction entries about it:
 - Classification:
 - Closure class: None | Agent Method | Product/Domain Scope | Tooling Gap
 - Durable target:

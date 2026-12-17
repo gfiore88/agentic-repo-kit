@@ -91,20 +91,51 @@ async function readPendingProposals(cwd) {
 // Logs are either appended (oldest first) or prepended (newest first). The order is
 // inferred from the first and last dated entries so same-day entries stay in order;
 // undated entries (such as the scaffold's `[INITIALIZED]`) rank after dated ones.
-async function latestLogEntries(cwd, limit) {
+async function readLogEntries(cwd) {
   let content;
   try { content = await readFile(path.join(cwd, "docs", "wiki", "log.md"), "utf8"); } catch { return []; }
-  const entries = maskFencedCode(content).split(/\r?\n/).flatMap((line, position) => {
+  const entries = [];
+  for (const line of maskFencedCode(content).split(/\r?\n/)) {
     const match = line.match(LOG_ENTRY);
-    return match ? [{ date: match[1], tag: match[2], description: match[3], position }] : [];
-  });
-  const dated = entries.filter((entry) => ISO_DATE.test(entry.date));
+    if (match) entries.push({ date: match[1], tag: match[2], description: match[3], body: [], position: entries.length });
+    else if (/^##\s/.test(line)) entries.push({ date: "", tag: "", description: "", body: [], position: entries.length, malformed: true });
+    else entries.at(-1)?.body.push(line);
+  }
+  const valid = entries.filter((entry) => !entry.malformed);
+  const dated = valid.filter((entry) => ISO_DATE.test(entry.date));
   const newestFirst = dated.length > 1 && dated[0].date > dated[dated.length - 1].date;
   const recency = (left, right) => (newestFirst ? left.position - right.position : right.position - left.position);
   return [
     ...[...dated].sort((left, right) => right.date.localeCompare(left.date) || recency(left, right)),
-    ...entries.filter((entry) => !ISO_DATE.test(entry.date)).sort(recency),
-  ].slice(0, limit).map(({ position, ...entry }) => entry);
+    ...valid.filter((entry) => !ISO_DATE.test(entry.date)).sort(recency),
+  ];
+}
+
+const REVIEW_AFTER = 10;
+
+// Friction entries since the last instruction review (ADR-0039). A chat forgets a
+// diagnosis, so only the log can show that an instruction failed more than once.
+function frictionStatus(entries) {
+  const isReview = (entry) => entry.tag === "review" && /^instructions?\b/i.test(entry.description);
+  const reviewIndex = entries.findIndex(isReview);
+  const recent = (reviewIndex === -1 ? entries : entries.slice(0, reviewIndex)).filter((entry) => entry.tag === "friction");
+  const groups = new Map();
+  for (const entry of recent) {
+    const instruction = entry.body.map((line) => line.match(/^\s*[-*]\s+(?:\*\*)?Instruction(?:\*\*)?:(?:\*\*)?\s*(.+?)\s*$/i)?.[1]).find(Boolean);
+    // Case, spacing, and punctuation do not make it a different instruction.
+    const key = (instruction ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    if (!key || key === "none") continue;
+    const group = groups.get(key) ?? { instruction: instruction.replace(/\s+/g, " "), count: 0 };
+    group.count += 1;
+    groups.set(key, group);
+  }
+  const repeated = [...groups.values()].filter((group) => group.count > 1).sort((left, right) => right.count - left.count);
+  return {
+    sinceReview: recent.length,
+    lastReview: reviewIndex === -1 ? null : entries[reviewIndex].date,
+    repeated,
+    reviewSuggested: repeated.length > 0 || recent.length >= REVIEW_AFTER,
+  };
 }
 
 async function kernelStatus(cwd) {
@@ -138,6 +169,7 @@ export async function collectStatus(cwd, { limit = 5 } = {}) {
     const { tier, review } = adrTierRecord(content);
     return { tier, review };
   });
+  const entries = await readLogEntries(cwd);
   return {
     kernel: await kernelStatus(cwd),
     knowledge: await knowledgeStatus(cwd),
@@ -146,7 +178,8 @@ export async function collectStatus(cwd, { limit = 5 } = {}) {
     prds: await readRecords(cwd, "docs/product", "PRD", (content, block) => frontmatterField(block, "status") ?? bulletStatus(content)),
     pendingProposals: await readPendingProposals(cwd),
     adrCollisions: adrNumberCollisions(await listDirectory(path.join(cwd, "docs", "adr"))),
-    log: await latestLogEntries(cwd, limit),
+    friction: frictionStatus(entries),
+    log: entries.slice(0, limit).map(({ date, tag, description }) => ({ date, tag, description })),
   };
 }
 
@@ -179,6 +212,12 @@ export function formatStatus(cwd, status) {
   section(lines, "ADRs", status.adrs, record, " (open first)");
   section(lines, "PRDs", status.prds, record, " (open first)");
   section(lines, "Pending annealing proposals", status.pendingProposals, (item) => `${item.path}  ${item.title}`);
+  if (status.friction.sinceReview > 0) {
+    lines.push(`Friction entries since the last instruction review: ${status.friction.sinceReview}${status.friction.reviewSuggested ? " (suggest an instruction review to the owner)" : ""}`);
+    if (status.friction.repeated.length > 0) {
+      section(lines, "Instructions with repeated friction", status.friction.repeated, (item) => `${item.count}x ${item.instruction}`);
+    }
+  }
   section(lines, "ADR number collisions", status.adrCollisions, (item) => `${item.id}: ${item.paths.join(", ")}`);
   section(lines, "Latest log entries", status.log, (entry) => `[${entry.date}] ${entry.tag} | ${entry.description}`);
   return `${lines.join("\n")}\n`;

@@ -43,5 +43,5 @@ After implementation:
    - **Classification**: `None` | `Agent Method` | `Product/Domain Scope` | `Tooling Gap`
    - **Action**: No directive changes required (or: `PENDING` proposal created in `.agents/annealing/proposals/`).
    ```
-   If an Agent Method failure occurred, author a `PENDING` proposal via `anneal-agent-directives` without directly mutating directives. Keep routine task ADRs concise, but include approach, boundaries, alternatives, consequences, and references.
+   If the class is not `None`, or the friction involved an existing instruction, also add the `friction` log entry that `anneal-agent-directives` describes. If a generalizable Agent Method failure occurred, create the `PENDING` proposal through that skill in the same task, instead of offering it, and do not change the directive. Keep routine task ADRs concise, but include approach, boundaries, alternatives, consequences, and references.
 
