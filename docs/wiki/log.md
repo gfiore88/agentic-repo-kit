@@ -7,6 +7,10 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] decision | Fewer manual merges on update proposed
+
+- Proposed ADR-0044. `update` applies no kit change to customized files when the lock predates 0.7.0, and an edited line with a version pin conflicts at every release. In a prototype, file hashes found the base for repositories created with 0.1.0, 0.2.2, and 0.6.0, and edited pinned lines from 0.15.0 and 0.18.0 merged without conflicts. The proposal also removes an extra blank line at the end of 30 generated files. Implementation waits for the owner's acceptance.
+
 ## [2026-12-17] release | 0.19.0 publication check
 
 - The npm registry lists `latest` 0.19.0 with an SLSA v1 provenance attestation. The package has no dependencies and no install scripts.
