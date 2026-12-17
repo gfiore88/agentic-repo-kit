@@ -1,6 +1,6 @@
 ---
 title: "ADR-0037: Adopt Existing Instruction Files on init"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-17"
 authors: "Giovanni Fiore"
 tags: ["init", "adoption", "agents-md", "claude-md", "safety"]
@@ -12,7 +12,7 @@ superseded_by: ""
 
 ## Status
 
-**Proposed**. Waiting for Giovanni Fiore's explicit acceptance.
+**Accepted** by Giovanni Fiore on 2026-12-17 ("Accetto l'ADR-0037").
 
 ## Context
 
