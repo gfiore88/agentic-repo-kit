@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -97,7 +97,7 @@ test("verify CLI returns non-zero on violations and zero when compliant", async 
 });
 
 test("kit-managed adapter files do not trip the ADR gate", async () => {
-  const dir = await tempDir();
+  const dir = await initializedRepository();
   await writeFile(path.join(dir, "scaffold.lock"), JSON.stringify({
     managedFiles: [{ path: "CLAUDE.md", sha256: "x" }, { path: ".claude/agents/code-reviewer.md", sha256: "y" }],
   }), "utf8");
@@ -215,6 +215,47 @@ test("verify passes on a healthy initialized knowledge base", async () => {
   assert.equal(result.adrGateApplied, false);
   assert.deepEqual(result.violations, []);
   assert.equal(result.ok, true);
+});
+
+test("verify reports a knowledge base that cannot be checked when the kit is present (ADR-0043)", async () => {
+  const knowledge = async (cwd) => (await verifyGovernance(cwd, {})).violations.filter((violation) => violation.kind === "knowledge").map((violation) => violation.detail);
+  const missing = "docs/wiki/index.md is missing: restore it from Git, or run `npx agentic-repo-kit update` to create a new one";
+
+  const withoutIndex = await initializedRepository();
+  await rm(path.join(withoutIndex, "docs/wiki/index.md"));
+  assert.deepEqual(await knowledge(withoutIndex), [missing]);
+  assert.equal(await runCli(["verify", "--json", "--cwd", withoutIndex]), 1);
+
+  const withoutWiki = await initializedRepository();
+  await rm(path.join(withoutWiki, "docs/wiki"), { recursive: true });
+  assert.deepEqual(await knowledge(withoutWiki), [missing]);
+
+  await writeFile(path.join(withoutWiki, "scaffold.lock"), "<<<<<<< HEAD\n", "utf8");
+  assert.deepEqual(await knowledge(withoutWiki), [missing], "an invalid lock still shows that the kit is present");
+
+  // A folder in the place of the index exists but cannot be read as a file.
+  await mkdir(path.join(withoutWiki, "docs/wiki/index.md"), { recursive: true });
+  const [unreadable, ...others] = await knowledge(withoutWiki);
+  assert.match(unreadable, /^the knowledge base cannot be checked: .*EISDIR/);
+  assert.deepEqual(others, []);
+});
+
+test("verify accepts a checkout without the kit's files, but not a wiki that cannot be read", async () => {
+  const dir = await tempDir();
+  assert.deepEqual((await verifyGovernance(dir, {})).violations, []);
+  assert.equal(await runCli(["verify", "--json", "--cwd", dir]), 0);
+
+  await mkdir(path.join(dir, "docs/wiki/index.md"), { recursive: true });
+  const { ok, violations } = await verifyGovernance(dir, {});
+  assert.equal(ok, false);
+  assert.match(violations[0].detail, /cannot be checked/);
+});
+
+test("update restores a missing wiki index, as the verify message says", async () => {
+  const cwd = await initializedRepository();
+  await rm(path.join(cwd, "docs/wiki/index.md"));
+  assert.equal(await runCli(["update", "--yes", "--json", "--cwd", cwd]), 0);
+  assert.equal(await runCli(["verify", "--json", "--cwd", cwd]), 0);
 });
 
 test("duplicate ADR numbers are violations and make references ambiguous", async () => {
