@@ -4,6 +4,16 @@ All notable changes to Agentic Repository Kit are documented here.
 
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Documentation only. Decision recorded in `ADR-0034`.
+
+### Changed
+
+- The README opens with what the kit does and a real self-annealing case. It also says when not to use the kit, how to adopt it in a repository that already has an `AGENTS.md` or `CLAUDE.md`, and what enforcement can and cannot check.
+- Reference material moved from the README to `docs/cli.md`, `docs/updating.md`, `docs/enforcement.md`, and `docs/prompts.md`.
+- The package description matches the new README.
+
 ## [0.15.0] - 2026-11-18
 
 A branded console for the commands that people run by hand. Decisions recorded in `ADR-0032`; release recorded in `ADR-0033`.
