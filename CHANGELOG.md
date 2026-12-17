@@ -4,6 +4,21 @@ All notable changes to Agentic Repository Kit are documented here.
 
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Lessons from finished tasks no longer disappear with the chat. Decision recorded in `ADR-0039`.
+
+### Added
+
+- Agents keep a diagnosis that matters as a `friction` entry in `docs/wiki/log.md`, with the instruction that was involved.
+- `status` shows the friction entries since the last instruction review and names the instructions that appear more than once. It suggests a review when one is repeated, or after 10 entries. `status --json` gains `friction`.
+- The annealing process describes the instruction review, which can also propose to merge or remove instructions.
+
+### Changed
+
+- For a generalizable method problem, agents create the `PENDING` proposal in the same task instead of offering it in the chat. A person still approves it.
+- When an existing instruction seems to cover a problem, agents search the log first. A second case leads to a proposal to revise the instruction.
+
 ## [0.17.0] - 2026-12-17
 
 `init` works in repositories that already have instructions for coding agents. Decision recorded in `ADR-0037`; release recorded in `ADR-0038`.

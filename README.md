@@ -42,7 +42,7 @@ This is the [Governed Agent Self-Annealing](https://gist.github.com/gfiore88/c0d
 
 **Decisions you approve.** The agent writes a short decision record (ADR) before it implements a new task, then waits for your approval. Small, low-risk tasks can go ahead at once and be reviewed afterwards. You set the limits in `docs/adr/gate.json`.
 
-**Instructions that improve under review.** Agents propose changes to their own rules with evidence and a minimal diff. Under the contract, only a person can approve them.
+**Instructions that improve under review.** Agents record what went wrong and propose changes to their own rules with evidence and a minimal diff. `status` shows when the same rule fails more than once. Under the contract, only a person can approve a change.
 
 **One set of rules for every tool.** `AGENTS.md` and `.agents/` are the source. The kit generates the files each tool expects.
 
