@@ -7,6 +7,11 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] decision | Minor release 0.19.0 proposed
+
+- Proposed ADR-0042 for the ADR-0041 work. The pull request contains the version and changelog. The tag and the npm publication wait for the owner's acceptance.
+- Pre-publish checks on the packed 0.19.0: a new repository with all 8 adapters and `--enforce ci` is healthy under `doctor --strict` and passes `knowledge lint` and `verify`. `update --yes` merged a customized contract from 0.18.0 without conflict markers and moved all 18 version pins. A rewritten contract from 0.15.0 stayed identical and received a list of three changes, and a second update listed nothing. With 0.18.0, the same file would receive conflict markers.
+
 ## [2026-12-17] implementation | Rewritten kernel files are kept
 
 - Accepted and implemented ADR-0041. `update` no longer attaches kit changes to blank lines, and it leaves a file with less than 20% of the kit's lines unchanged and lists the kit's changes.
