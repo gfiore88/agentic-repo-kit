@@ -2,10 +2,15 @@
 type: log
 title: Knowledge Log
 created: 2026-08-31
-updated: 2026-11-18
+updated: 2026-12-17
 ---
 
 # Knowledge Log
+
+## [2026-12-17] decision | Outcome-first README proposed
+
+- Proposed ADR-0034: a shorter README that opens with the outcome and a real self-annealing case, with reference material in four pages under `docs/`. It waits for the owner's acceptance.
+- The review compared the README with the code and the published 0.15.0. `init` writes nothing when `AGENTS.md` or `CLAUDE.md` already exists with different content, `--enforce hooks` replaces an existing `core.hooksPath`, and the `--force` help text predates the three-way merge of ADR-0028. The three defects are reported as GitHub issues.
 
 ## [2026-11-18] release | 0.15.0 publication check
 
