@@ -14,6 +14,9 @@ agentic-repo init --runtime claude-code,github-copilot,cursor
 # Install in enterprise/client repositories without polluting Git (.git/info/exclude)
 agentic-repo init --git-exclude
 
+# Keep an existing AGENTS.md, CLAUDE.md, GEMINI.md, or Copilot instructions file below the kit's text
+agentic-repo init --keep-instructions
+
 # Enforce governance deterministically (opt-in): shared CI gate or transparent local hook
 agentic-repo init --enforce ci
 agentic-repo init --enforce hooks
@@ -27,6 +30,20 @@ agentic-repo init --profile core
 # Run non-interactively in CI or automated scripts
 agentic-repo init --yes --cwd /path/to/project
 ```
+
+### Files that already exist
+
+`init` never overwrites a file without asking. In a terminal, it shows the list below and asks for a separate confirmation. With `--yes`, it adopts files only if you add `--keep-instructions`.
+
+| Existing file | Result |
+| :--- | :--- |
+| `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md` | The kit's text, then your text unchanged under its own heading |
+| One of these that only repeats the kit's lines, such as a lone `@AGENTS.md` | The kit's file |
+| A symbolic link to `AGENTS.md` | The kit's file. `AGENTS.md` keeps your text |
+| `opencode.json` and documentation under `docs/` | Your file, unchanged |
+| Anything else, such as an agent with the same name as one of the kit's | `init` writes nothing and tells you what to move |
+
+The flag works only for the first `init`. After that, use `update`.
 
 Runtime aliases: `claude` (`claude-code`), `copilot` (`github-copilot`), and `gemini` (`gemini-cli`).
 

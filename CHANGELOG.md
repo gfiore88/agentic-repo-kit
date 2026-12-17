@@ -4,6 +4,22 @@ All notable changes to Agentic Repository Kit are documented here.
 
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+`init` works in repositories that already have instructions for coding agents. Decision recorded in `ADR-0037`.
+
+### Added
+
+- `init` can adopt an existing `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or `.github/copilot-instructions.md` ([#7](https://github.com/gfiore88/agentic-repo-kit/issues/7)). It shows what would happen to each file and asks for a separate confirmation. Your text stays unchanged below the kit's, and `update` merges later versions.
+- `--keep-instructions` gives the same consent in non-interactive runs. `--yes` alone still writes nothing when files conflict.
+- `init --json` gains `adoption`.
+
+### Fixed
+
+- The conflict message says what to do next for each file.
+- A broken symbolic link or a folder in the place of a kit file is reported as a conflict before anything is written.
+- The `--force` help text describes the merge that `update` has done by default since 0.13.0 ([#8](https://github.com/gfiore88/agentic-repo-kit/issues/8)).
+
 ## [0.16.0] - 2026-12-17
 
 `--enforce hooks` keeps the Git hooks you already have, and the README is easier to start from. Decisions recorded in `ADR-0034` and `ADR-0035`; release recorded in `ADR-0036`.

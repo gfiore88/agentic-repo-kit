@@ -94,6 +94,8 @@ Since ADR-0028, `update` merges a customized kernel file against the text that t
 - **IMP-003**: Compare the owner's text byte for byte before and after adoption.
 - **IMP-004**: Update the README, the CLI reference, the bootstrap skill, the changelog, and the wiki. Release as a minor version under its own release ADR.
 
+- **IMP-005**: Clarified during implementation: a link is replaced only when it leads to `AGENTS.md`. The kit's adapters send every tool there, so with any other target a tool would lose the owner's rules. The classification is in `adoption.mjs`. Text that is not valid UTF-8 is not adopted, because it could not be kept unchanged.
+
 ## References
 
 - **REF-001**: [Issue #7](https://github.com/gfiore88/agentic-repo-kit/issues/7) and [issue #8](https://github.com/gfiore88/agentic-repo-kit/issues/8)

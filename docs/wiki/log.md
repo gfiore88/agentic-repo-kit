@@ -7,6 +7,11 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] implementation | Existing instruction files can be adopted
+
+- Accepted and implemented ADR-0037 for issues #7 and #8. `init` adopts existing instruction files after a separate confirmation or with `--keep-instructions`. Interactive answers were checked in a pseudo-terminal: the default writes nothing.
+- Links are replaced only when they lead to `AGENTS.md`, a limit added during implementation and recorded in the ADR.
+
 ## [2026-12-17] decision | Adoption of existing instruction files proposed
 
 - Proposed ADR-0037 for issues #7 and #8. Five common setups stop `init` in 0.16.0. A prototype that places the owner's text below the kit's text updated from 0.14.0 and 0.15.0 to 0.16.0 without conflicts and kept every rule. Implementation waits for the owner's acceptance.
