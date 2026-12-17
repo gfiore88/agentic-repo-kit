@@ -7,6 +7,10 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] decision | Minor release 0.17.0 proposed
+
+- Proposed ADR-0038 for the ADR-0037 work. The pull request contains the version and changelog. The tag and the npm publication wait for the owner's acceptance.
+
 ## [2026-12-17] implementation | Existing instruction files can be adopted
 
 - Accepted and implemented ADR-0037 for issues #7 and #8. `init` adopts existing instruction files after a separate confirmation or with `--keep-instructions`. Interactive answers were checked in a pseudo-terminal: the default writes nothing.
