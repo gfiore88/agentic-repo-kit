@@ -7,6 +7,12 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] release | 0.16.0 publication check
+
+- The npm registry lists `latest` 0.16.0 with an SLSA v1 provenance attestation. The package has no dependencies and no install scripts. The registry showed the version about seven minutes after the workflow reported success, so a check right after publication can still return the previous version.
+- The npm page of 0.16.0 shows the new README. Its relative links point to GitHub, and the diagram loads.
+- `npx agentic-repo-kit@0.16.0 update --yes` merged a customized `AGENTS.md` in a repository initialized with 0.15.0 and moved all 18 version pins. In a Husky 9 repository linked to the gate, the pinned verifier blocked a push without an ADR, and the owner's hooks kept running.
+
 ## [2026-12-17] release | 0.16.0
 
 - Accepted ADR-0036 and released the ADR-0034 and ADR-0035 work as 0.16.0 (SemVer minor). The version and changelog went through a pull request, and the tag was created on the merged commit; published via the GitHub release and the Trusted Publishing workflow.
