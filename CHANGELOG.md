@@ -6,7 +6,20 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Documentation only. Decision recorded in `ADR-0034`.
+`--enforce hooks` keeps the Git hooks you already have, and the README is easier to start from. Decisions recorded in `ADR-0034` and `ADR-0035`.
+
+### Fixed
+
+- `--enforce hooks` no longer disables existing Git hooks ([#6](https://github.com/gfiore88/agentic-repo-kit/issues/6)). Earlier versions replaced `core.hooksPath`, which stopped the hooks managed by tools such as Husky and those in `.git/hooks`. `init` and `update` now leave the Git configuration unchanged in those repositories and print a block that runs the governance gate from your `pre-push` hook.
+
+### Added
+
+- `doctor` and `status` report the governance hook as `active`, `linked`, `inactive`, or `shadowing`. `doctor --json` gains `hooks`, `status --json` gains `kernel.hooks`, and the `init` and `update` JSON plans gain `hooks`.
+
+### Upgrade notes
+
+- If you used `--enforce hooks` with an earlier version, run `doctor`. `shadowing` means that your hooks in `.git/hooks` do not run, and `doctor` prints how to restore them. A replaced `core.hooksPath` value cannot be detected: if you use Husky, run `npm install` or `npx husky` again.
+- With `--enforce hooks`, `init` and `update` exit with status 1 until an existing hook setup is linked to the gate.
 
 ### Changed
 

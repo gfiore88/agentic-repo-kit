@@ -10,7 +10,33 @@ agentic-repo init --enforce ci
 agentic-repo init --enforce hooks
 ```
 
-> **Husky and other hook managers:** `--enforce hooks` sets `core.hooksPath` and replaces an existing value, so the hooks in the previous folder stop running. Use `--enforce ci` in those repositories.
+## Repositories that already have Git hooks
+
+Git runs hooks from one folder only. If `core.hooksPath` is already set, as Husky does, or `.git/hooks` contains active hooks, `--enforce hooks` leaves them unchanged. It creates `.agents/hooks/pre-push`, prints the block below, and exits with status 1, because the gate does not run yet.
+
+Add the block at the top of your `pre-push` hook, after the `#!` line if there is one. With Husky 9, that file is `.husky/pre-push`. Keep the block first: it passes the pushed refs to the gate and then gives them back to your hook.
+
+```sh
+# agentic-repo-kit: run the governance gate, then give the pushed refs back to this hook
+refs="$(cat)"
+if [ -n "$refs" ] && [ -x .agents/hooks/pre-push ]; then
+  printf '%s\n' "$refs" | .agents/hooks/pre-push "$@" || exit 1
+fi
+exec <<REFS
+$refs
+REFS
+```
+
+The block does nothing for teammates who do not have the kit's hook. Run `doctor` to check the result:
+
+| State | Meaning |
+| :--- | :--- |
+| `active` | Git runs the kit's hook directly. |
+| `linked` | Your `pre-push` hook calls it. |
+| `inactive` | Nothing calls it. `doctor` prints the next step. |
+| `shadowing` | The kit's setting hides active hooks in `.git/hooks`. Versions before 0.16.0 could cause this. `doctor` prints how to restore them. |
+
+The kit reads only the repository's own Git configuration. If you set `core.hooksPath` globally, use `--enforce ci`.
 
 Both projections contain **no policy of their own**. They compute the changed files, per-file changed line counts, and the `ADR-NNNN` references in the pushed commit messages (and PR title/body), then delegate the decision to the canonical `agentic-repo verify` command. They run the verifier pinned to the kit version that generated them (`npx agentic-repo-kit@<version>`), never an unreviewed latest release; `update` refreshes the pin. A new branch is checked against its merge-base with the remote default branch. The selected mode is recorded in `scaffold.yaml` / `scaffold.lock`, so `update` maintains it. Combine `--enforce hooks` with `--git-exclude` for enforcement that stays invisible to a restricted client's tracked repository.
 

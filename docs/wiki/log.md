@@ -7,6 +7,11 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] implementation | Existing Git hooks are kept
+
+- Accepted and implemented ADR-0035 for issue #6. `--enforce hooks` never replaces an existing hook setup, and `doctor` and `status` report the hook state.
+- Checked with real Git: a Husky 9 repository, a plain hook, a linked worktree, and a repository initialized with 0.15.0, whose hidden hook `doctor` found. Linked to Husky, the gate blocked a push without an ADR, and the owner's hooks kept running. Git LFS was not available for a direct test.
+
 ## [2026-12-17] decision | Keep existing Git hooks proposed
 
 - Proposed ADR-0035 for issue #6. Reproductions show that `--enforce hooks` also disables plain hooks in `.git/hooks`, that `update` repeats the replacement, and that `--enforce none` does not restore the previous value.

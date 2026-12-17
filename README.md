@@ -111,7 +111,7 @@ To have the rules checked, add `--enforce ci` for a GitHub Actions check or `--e
 
 The check fails when source code changes without an accepted decision record. It reads the status written in the file, so it cannot prove that a person was the one who accepted it. Review that in the pull request.
 
-If you use Husky or another tool that sets `core.hooksPath`, choose `--enforce ci`: the `hooks` option replaces that setting. See [Enforce governance](docs/enforcement.md).
+If the repository already has Git hooks, for example from Husky, the kit leaves them unchanged and shows how to run its check from your `pre-push` hook. See [Enforce governance](docs/enforcement.md).
 
 ## Documentation
 
