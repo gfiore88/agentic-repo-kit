@@ -38,7 +38,7 @@
     "plugins/agentic-repo/",
     "THIRD_PARTY_NOTICES.md"
   ],
-  "description": "Model-agnostic, multi-runtime scaffolding for governed AI-native repositories.",
+  "description": "A Git-versioned memory for AI coding agents: wiki, decision records, and reviewed instructions.",
   "type": "module",
   "bin": {
     "agentic-repo": "bin/agentic-repo.mjs",
