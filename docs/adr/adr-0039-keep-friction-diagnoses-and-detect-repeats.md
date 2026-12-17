@@ -1,6 +1,6 @@
 ---
 title: "ADR-0039: Keep Friction Diagnoses and Detect Repeats"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-17"
 authors: "Giovanni Fiore"
 tags: ["self-annealing", "diagnosis", "instructions", "status"]
@@ -12,7 +12,7 @@ superseded_by: ""
 
 ## Status
 
-**Proposed**. Waiting for Giovanni Fiore's explicit acceptance. It changes what issue #16 asked for, based on the evidence below.
+**Accepted** by Giovanni Fiore on 2026-12-17 ("Accetto l'ADR-0039"). It changes what issue #16 asked for, based on the evidence below.
 
 ## Context
 
