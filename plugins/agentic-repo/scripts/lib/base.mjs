@@ -7,6 +7,11 @@ import { gunzipSync } from "node:zlib";
 import { sha256 } from "./plan.mjs";
 
 const PACKAGE = "agentic-repo-kit";
+// Versions published before 0.7.0, whose locks record no version, newest first. A
+// lock without a version can only come from one of them (ADR-0044).
+export const LEGACY_VERSIONS = Object.freeze(["0.6.0", "0.5.2", "0.5.1", "0.5.0", "0.4.0", "0.3.1", "0.3.0", "0.2.2", "0.2.1", "0.2.0", "0.1.1", "0.1.0"]);
+const NO_LEGACY_MATCH = "no version before 0.7.0 matches the lock";
+
 const VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
 export function registryUrl(env = process.env) {
@@ -106,17 +111,21 @@ export async function ensurePackage(version, { env = process.env, timeoutMs = 30
 // Rebuilds the content the kit wrote for `paths`, as recorded in `lock`, and keeps
 // a file only when its SHA-256 equals the hash in the lock (ADR-0028). An entry
 // can name its own `kitVersion`; otherwise the lock's applies. The running version
-// uses `currentPlan` and downloads nothing.
-export async function rebuildBase(lock, paths, { currentVersion, currentPlan, env = process.env } = {}) {
+// uses `currentPlan` and downloads nothing. Without a version, the versions published
+// before 0.7.0 are tried until each file has a base (ADR-0044). `versions` names the
+// version of each base.
+export async function rebuildBase(lock, paths, { currentVersion, currentPlan, env = process.env, legacyVersions = LEGACY_VERSIONS } = {}) {
   const bases = new Map();
   const reasons = new Map();
+  const versions = new Map();
+  const legacy = [];
   const entries = new Map((lock.managedFiles ?? []).filter((entry) => typeof entry?.path === "string").map((entry) => [entry.path, entry]));
   const byVersion = new Map();
   for (const relative of paths) {
     const entry = entries.get(relative);
     const version = entry?.kitVersion ?? lock.kitVersion;
     if (!entry) reasons.set(relative, "the kit did not write this file");
-    else if (typeof version !== "string") reasons.set(relative, "the lock records no kit version (initialized before 0.7.0)");
+    else if (typeof version !== "string") legacy.push(relative);
     else byVersion.set(version, [...(byVersion.get(version) ?? []), relative]);
   }
   const configuration = {
@@ -145,9 +154,26 @@ export async function rebuildBase(lock, paths, { currentVersion, currentPlan, en
     const contents = new Map(plan.files.map((file) => [file.path, file.content]));
     for (const relative of wanted) {
       const content = contents.get(relative);
-      if (content !== undefined && sha256(content) === entries.get(relative).sha256) bases.set(relative, content);
+      if (content !== undefined && sha256(content) === entries.get(relative).sha256) {
+        bases.set(relative, content);
+        versions.set(relative, version);
+      }
       else reasons.set(relative, `the content rebuilt from ${version} does not match the lock`);
     }
   }
-  return { bases, reasons };
+  let failure = null;
+  for (const version of legacyVersions) {
+    const wanted = legacy.filter((relative) => !bases.has(relative));
+    if (wanted.length === 0) break;
+    const found = await rebuildBase({ ...lock, kitVersion: version }, wanted, { env });
+    for (const [relative, content] of found.bases) {
+      bases.set(relative, content);
+      versions.set(relative, version);
+    }
+    failure ??= [...found.reasons.values()].find((reason) => reason.startsWith("cannot rebuild")) ?? null;
+  }
+  for (const relative of legacy) {
+    if (!bases.has(relative)) reasons.set(relative, failure ? `${NO_LEGACY_MATCH} (${failure})` : NO_LEGACY_MATCH);
+  }
+  return { bases, reasons, versions };
 }

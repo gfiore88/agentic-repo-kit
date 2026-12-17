@@ -264,6 +264,14 @@ export async function buildPlan({ assetsRoot, skillsRoot, runtimes, enforce = "n
     mergeFile(files, { path: ".agents/hooks/pre-push", content: prePushHook(version) }, "hooks-enforcement");
   }
 
+  // Every generated file ends with one newline (ADR-0044); imported upstream content
+  // stays byte for byte as published.
+  for (const [filePath, file] of files) {
+    if (!filePath.startsWith(".agents/upstream/") && /\n{2,}$/.test(file.content)) {
+      files.set(filePath, { ...file, content: file.content.replace(/\n{2,}$/, "\n") });
+    }
+  }
+
   // `update` refreshes kernel-owned files, so only they may carry a pinned version.
   for (const [filePath, file] of files) {
     if (isUserOwnedPath(filePath) || filePath.startsWith(".agents/upstream/")) continue;

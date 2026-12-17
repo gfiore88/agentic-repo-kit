@@ -7,10 +7,13 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
-import { readTarball } from "../plugins/agentic-repo/scripts/lib/base.mjs";
+import { LEGACY_VERSIONS, readTarball, rebuildBase } from "../plugins/agentic-repo/scripts/lib/base.mjs";
+import { buildPlan } from "../plugins/agentic-repo/scripts/lib/plan.mjs";
+import { inspectUpdate } from "../plugins/agentic-repo/scripts/lib/writer.mjs";
 import { runCli } from "../plugins/agentic-repo/scripts/lib/cli.mjs";
 import { hasConflictMarkers, isRewritten, kitChanges, mergeThreeWay } from "../plugins/agentic-repo/scripts/lib/merge.mjs";
 import { sha256 } from "../plugins/agentic-repo/scripts/lib/plan.mjs";
+import { movePins } from "../plugins/agentic-repo/scripts/lib/merge.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OLD_VERSION = "0.0.1-test";
@@ -485,4 +488,100 @@ test("a rewritten file without a base is kept and its changes are listed later",
   const [entry] = JSON.parse(online.out).rewritten;
   assert.deepEqual([entry.since, entry.changes.length], [OLD_VERSION, 2]);
   assert.equal(await readFile(agentsPath, "utf8"), OWN_CONTRACT);
+});
+
+// --- fewer manual merges (ADR-0044) ---------------------------------------------
+
+test("movePins moves only the kit's own pin", () => {
+  const text = "Run `npx --yes agentic-repo-kit@1.2.3 status`, not agentic-repo-kit@1.2.30, agentic-repo-kit@1.2.3-beta, or agentic-repo-kit@9.9.9.\nagentic-repo-kit@1.2.3\n";
+  assert.equal(movePins(text, "1.2.3", "2.0.0"), "Run `npx --yes agentic-repo-kit@2.0.0 status`, not agentic-repo-kit@1.2.30, agentic-repo-kit@1.2.3-beta, or agentic-repo-kit@9.9.9.\nagentic-repo-kit@2.0.0\n");
+  assert.equal(movePins(text, null, "2.0.0"), text);
+});
+
+test("an edited line with a version pin merges and gets the new pin", async (t) => {
+  const root = await tempDir(t);
+  const { pkg, tarball } = await previousPackage(root);
+  const repo = await previousRepository(root, pkg);
+  const registry = await startRegistry(t, tarball);
+  useEnv(t, { npm_config_registry: registry.url, AGENTIC_REPO_KIT_CACHE: path.join(root, "cache") });
+  const agentsPath = path.join(repo, "AGENTS.md");
+  const original = await readFile(agentsPath, "utf8");
+  const pinned = original.split("\n").find((line) => line.includes(`agentic-repo-kit@${OLD_VERSION} status`));
+  assert.ok(pinned, "the contract has a pinned status command");
+  const other = `- Our tool: \`npx agentic-repo-kit@${OLD_VERSION}2 doctor\`.`;
+  await writeFile(agentsPath, `${original.replace(pinned, `${pinned} Run it first.`)}\n## Project rules\n\n${other}\n`, "utf8");
+
+  const result = await run(["update", "--yes", "--json", "--cwd", repo]);
+  assert.equal(result.code, 0, result.err);
+  assert.deepEqual(JSON.parse(result.out).merged, ["AGENTS.md"]);
+  const agents = await readFile(agentsPath, "utf8");
+  const version = JSON.parse(await readFile(path.join(repoRoot, "package.json"), "utf8")).version;
+  assert.ok(agents.includes(`${pinned.replace(OLD_VERSION, version)} Run it first.`), "the owner's edit is kept with the new pin");
+  assert.ok(agents.includes(other), "a pin to another version stays");
+  assert.ok(agents.includes(NEW_RULE));
+  assert.equal(hasConflictMarkers(agents), false);
+
+  const again = await run(["update", "--yes", "--json", "--cwd", repo]);
+  assert.equal(again.code, 0, again.err);
+  assert.deepEqual(JSON.parse(again.out).conflicted, []);
+});
+
+test("an edited pinned line that the kit also changed still conflicts", async (t) => {
+  const pinned = (version) => `1. Run \`npx --yes agentic-repo-kit@${version} status\`.\n`;
+  const base = `# Kit\n\n${pinned("1.0.0")}`;
+  const ours = `# Kit\n\n${pinned("1.0.0").replace("status`.", "status` first.")}`;
+  const theirs = `# Kit\n\n${pinned("2.0.0").replace("1. Run", "1. Always run")}`;
+  const { mergeThreeWay } = await import("../plugins/agentic-repo/scripts/lib/merge.mjs");
+  assert.equal(mergeThreeWay(movePins(base, "1.0.0", "2.0.0"), movePins(ours, "1.0.0", "2.0.0"), theirs).conflicts, 1);
+});
+
+test("a lock without a version finds its base by the hashes of the files", async (t) => {
+  const root = await tempDir(t);
+  const { pkg, tarball } = await previousPackage(root);
+  const repo = await previousRepository(root, pkg);
+  const registry = await startRegistry(t, tarball);
+  const env = { npm_config_registry: registry.url, AGENTIC_REPO_KIT_CACHE: path.join(root, "cache") };
+  const { kitVersion, ...lock } = JSON.parse(await readFile(path.join(repo, "scaffold.lock"), "utf8"));
+  assert.equal(kitVersion, OLD_VERSION);
+  assert.deepEqual(LEGACY_VERSIONS.slice(0, 2), ["0.6.0", "0.5.2"], "newest first");
+
+  const found = await rebuildBase(lock, ["AGENTS.md", ".agents/registry.md"], { env, legacyVersions: ["9.9.9-missing", OLD_VERSION, "9.9.8-unused"] });
+  assert.deepEqual([...found.bases.keys()].sort(), [".agents/registry.md", "AGENTS.md"]);
+  assert.equal(found.versions.get("AGENTS.md"), OLD_VERSION);
+  assert.equal(found.reasons.size, 0);
+  assert.equal(registry.requests(), 3, "one miss, then metadata and tarball; the search stops at the first match");
+
+  const changed = { ...lock, managedFiles: lock.managedFiles.map((entry) => entry.path === "AGENTS.md" ? { ...entry, sha256: "0".repeat(64) } : entry) };
+  const none = await rebuildBase(changed, ["AGENTS.md"], { env, legacyVersions: [OLD_VERSION] });
+  assert.equal(none.bases.size, 0);
+  assert.equal(none.reasons.get("AGENTS.md"), "no version before 0.7.0 matches the lock");
+
+  const offline = await rebuildBase(lock, ["AGENTS.md"], { env: { ...env, npm_config_registry: await unusedRegistryUrl(), AGENTIC_REPO_KIT_CACHE: path.join(root, "empty") }, legacyVersions: [OLD_VERSION] });
+  assert.match(offline.reasons.get("AGENTS.md"), /^no version before 0\.7\.0 matches the lock \(cannot rebuild /);
+});
+
+test("generated files end with one newline", async () => {
+  const plan = await buildPlan({
+    assetsRoot: path.join(repoRoot, "plugins/agentic-repo/assets"),
+    skillsRoot: path.join(repoRoot, "plugins/agentic-repo/skills"),
+    runtimes: ["codex", "claude-code", "github-copilot", "antigravity", "gemini-cli", "cursor", "opencode", "kiro"],
+    enforce: "hooks",
+  });
+  const extra = plan.files.filter((file) => !file.path.startsWith(".agents/upstream/") && /\n\n$/.test(file.content)).map((file) => file.path);
+  assert.deepEqual(extra, []);
+});
+
+test("a customized file does not change only because the kit dropped a final blank line", async (t) => {
+  const repo = await tempDir(t);
+  assert.equal((await run(["init", "--yes", "--runtime", "github-copilot", "--cwd", repo])).code, 0);
+  const plan = await buildPlan({ assetsRoot: path.join(repoRoot, "plugins/agentic-repo/assets"), skillsRoot: path.join(repoRoot, "plugins/agentic-repo/skills"), runtimes: ["github-copilot"] });
+  const relative = ".github/copilot-instructions.md";
+  const kit = plan.files.find((file) => file.path === relative).content;
+  const base = `${kit}\n`;
+  const previousLock = { managedFiles: [{ path: relative, sha256: sha256(base) }] };
+  for (const owner of [`${base}## Mine\n`, `${base}\n## Mine\n`, kit.replace(/\n$/, "\n## Mine\n")]) {
+    await writeFile(path.join(repo, relative), owner, "utf8");
+    const result = await inspectUpdate(repo, { files: [plan.files.find((file) => file.path === relative)] }, { previousLock, merge: { bases: new Map([[relative, base]]), reasons: new Map(), version: "9.9.9" } });
+    assert.deepEqual(result.retained, [relative], JSON.stringify(owner.slice(-20)));
+  }
 });

@@ -185,6 +185,19 @@ export function mergeThreeWay(base, ours, theirs, { version = null } = {}) {
   return { content: output.join(""), conflicts };
 }
 
+const PIN = /agentic-repo-kit@(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]*[0-9A-Za-z])?)(?![0-9A-Za-z.-]*[0-9A-Za-z])/g;
+
+// The version that the kit pinned in a text it generated, or null.
+export function pinnedVersion(text) {
+  return [...text.matchAll(PIN)][0]?.[1] ?? null;
+}
+
+// Moves the kit's own pin to another version (ADR-0044). Pins to other versions stay.
+export function movePins(text, from, to) {
+  if (!from || from === to) return text;
+  return text.replace(PIN, (pin, version) => (version === from ? `agentic-repo-kit@${to}` : pin));
+}
+
 // Whether the owner replaced the kit's text with a document of their own (ADR-0041).
 export function isRewritten(base, ours) {
   const kitLines = base.split(/\r?\n/).filter(hasText);
