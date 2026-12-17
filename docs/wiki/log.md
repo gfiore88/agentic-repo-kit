@@ -7,6 +7,11 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] release | 0.19.0 publication check
+
+- The npm registry lists `latest` 0.19.0 with an SLSA v1 provenance attestation. The package has no dependencies and no install scripts.
+- `npx agentic-repo-kit@0.19.0 update --yes` merged a customized `AGENTS.md` from 0.18.0 and moved all 18 version pins. It left a rewritten one from 0.15.0 identical and listed three changes. `verify` failed after the wiki index was deleted.
+
 ## [2026-12-17] release | 0.19.0
 
 - Accepted ADR-0042, extended to ADR-0043, and released the ADR-0041 and ADR-0043 work as 0.19.0 (SemVer minor), with the same procedure as 0.16.0; published via the GitHub release and the Trusted Publishing workflow.
