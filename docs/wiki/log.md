@@ -7,6 +7,10 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] decision | Adoption of existing instruction files proposed
+
+- Proposed ADR-0037 for issues #7 and #8. Five common setups stop `init` in 0.16.0. A prototype that places the owner's text below the kit's text updated from 0.14.0 and 0.15.0 to 0.16.0 without conflicts and kept every rule. Implementation waits for the owner's acceptance.
+
 ## [2026-12-17] release | 0.16.0 publication check
 
 - The npm registry lists `latest` 0.16.0 with an SLSA v1 provenance attestation. The package has no dependencies and no install scripts. The registry showed the version about seven minutes after the workflow reported success, so a check right after publication can still return the previous version.
