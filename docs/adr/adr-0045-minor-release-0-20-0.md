@@ -1,6 +1,6 @@
 ---
 title: "ADR-0045: Minor Release 0.20.0"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-17"
 authors: "Giovanni Fiore"
 tags: ["release", "npm", "semver"]
@@ -12,7 +12,7 @@ superseded_by: ""
 
 ## Status
 
-**Proposed**. The tag and the npm publication wait for the owner's acceptance.
+**Accepted** by Giovanni Fiore on 2026-12-17 ("Accetto, pubblica").
 
 ## Context
 

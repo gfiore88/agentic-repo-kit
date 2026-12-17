@@ -7,9 +7,9 @@ updated: 2026-12-17
 
 # Knowledge Log
 
-## [2026-12-17] decision | Minor release 0.20.0 proposed
+## [2026-12-17] release | 0.20.0
 
-- Proposed ADR-0045 for the ADR-0044 work. The pull request contains the version and changelog. The tag and the npm publication wait for the owner's acceptance.
+- Accepted ADR-0045 and released the ADR-0044 work as 0.20.0 (SemVer minor), with the same procedure as 0.16.0; published via the GitHub release and the Trusted Publishing workflow.
 - Pre-publish checks on the packed 0.20.0: a new repository with all 8 adapters and `--enforce ci` is healthy under `doctor --strict` and passes `knowledge lint` and `verify`, and no generated file ends with a blank line. A contract from 0.19.0 with an edited pinned line merged without conflicts and moved all 18 pins. A repository created with 0.6.0 merged its customized `AGENTS.md`, which 0.19.0 kept without applying any change, and its lock now records the version.
 
 ## [2026-12-17] implementation | Fewer manual merges on update
