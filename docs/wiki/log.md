@@ -7,6 +7,10 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] decision | Rewritten kernel files on update proposed
+
+- Proposed ADR-0041. In two private projects that had replaced the kit's `AGENTS.md` with their own, `update` to 0.18.0 wrote conflict blocks in unrelated places and inserted one kit paragraph outside the markers, where no check reports it. A generic file reproduces it. The merge attaches changes to blank lines. A prototype that ignores them leaves no misplaced line and passes all 171 tests. Implementation waits for the owner's acceptance.
+
 ## [2026-12-17] release | 0.18.0 publication check
 
 - The npm registry lists `latest` 0.18.0 with an SLSA v1 provenance attestation. The package has no dependencies and no install scripts. `npx` could not find the version for several minutes after the workflow finished.
