@@ -1,6 +1,6 @@
 ---
 title: "ADR-0035: Keep Existing Git Hooks with --enforce hooks"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-17"
 authors: "Giovanni Fiore"
 tags: ["hooks", "enforcement", "husky", "doctor", "safety"]
@@ -12,7 +12,7 @@ superseded_by: ""
 
 ## Status
 
-**Proposed**. Waiting for Giovanni Fiore's explicit acceptance. It refines the local hook installer of ADR-0008.
+**Accepted** by Giovanni Fiore on 2026-12-17 ("Accetto l'ADR-0035"). It refines the local hook installer of ADR-0008.
 
 ## Context
 
