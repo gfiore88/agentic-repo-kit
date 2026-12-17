@@ -7,6 +7,8 @@ owners: ["Giovanni Fiore"]
 
 # PRD-0002: Developer Branding and Showcase
 
+> **Amended on 2026-12-17 by [ADR-0034](../adr/adr-0034-outcome-first-readme-and-reference-pages.md):** the hero message, architecture map, comparison table, and prompt cards listed below no longer describe the README. The personas, the rendering requirements for GitHub and npm, and the other criteria stay in force.
+
 ## 1. Executive Summary
 
 ### Problem statement

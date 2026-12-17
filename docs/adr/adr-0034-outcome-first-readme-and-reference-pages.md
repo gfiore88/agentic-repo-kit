@@ -1,6 +1,6 @@
 ---
 title: "ADR-0034: Outcome-First README and Separate Reference Pages"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-17"
 authors: "Giovanni Fiore"
 tags: ["readme", "documentation", "npm", "branding"]
@@ -12,7 +12,7 @@ superseded_by: ""
 
 ## Status
 
-**Proposed**. Waiting for Giovanni Fiore's explicit acceptance. If accepted, this ADR replaces the README layout decided in ADR-0004 and the matching success criteria in PRD-0002. The rest of both documents stays in force.
+**Accepted** by Giovanni Fiore on 2026-12-17, who asked to merge pull request #9 ("fai il merge"). This ADR replaces the README layout decided in ADR-0004 and the matching success criteria in PRD-0002. The rest of both documents stays in force.
 
 ## Context
 
