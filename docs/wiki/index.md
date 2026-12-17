@@ -60,6 +60,7 @@ Read this page first and open only the documents relevant to the active task.
 - [Adopt existing instruction files on init](../adr/adr-0037-adopt-existing-instruction-files-on-init.md): accepted opt-in that keeps the owner's `AGENTS.md`, `CLAUDE.md`, and similar files below the kit's text, with `--keep-instructions` for non-interactive runs.
 - [Minor release 0.17.0](../adr/adr-0038-minor-release-0-17-0.md): accepted SemVer minor release of the ADR-0037 work.
 - [Keep friction diagnoses and detect repeats](../adr/adr-0039-keep-friction-diagnoses-and-detect-repeats.md): accepted log entries for friction, proposals created in the same task, and repeated instructions shown by `status`.
+- [Minor release 0.18.0](../adr/adr-0040-minor-release-0-18-0.md): proposed SemVer minor release of the ADR-0039 work.
 - [Overview](overview.md): concise system model and terminology.
 - [Kernel and adapters](architecture/kernel-and-adapters.md): canonical kernel, generated projections, selection, and integrity.
 - [Upstream content and provenance](architecture/upstream-content-and-provenance.md): imported sources, pins, licenses, and refresh policy.

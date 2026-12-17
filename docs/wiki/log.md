@@ -7,6 +7,10 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] decision | Minor release 0.18.0 proposed
+
+- Proposed ADR-0040 for the ADR-0039 work. The pull request contains the version and changelog. The tag and the npm publication wait for the owner's acceptance.
+
 ## [2026-12-17] implementation | Friction diagnoses are kept
 
 - Accepted and implemented ADR-0039 for issue #16. The contract, the annealing skill, and the task lifecycle ask for a `friction` log entry, and `status` reports repeated instructions and suggests a review.
