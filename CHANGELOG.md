@@ -4,9 +4,9 @@ All notable changes to Agentic Repository Kit are documented here.
 
 The project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.18.0] - 2026-12-17
 
-Lessons from finished tasks no longer disappear with the chat. Decision recorded in `ADR-0039`.
+Lessons from finished tasks no longer disappear with the chat. Decision recorded in `ADR-0039`; release recorded in `ADR-0040`.
 
 ### Added
 
