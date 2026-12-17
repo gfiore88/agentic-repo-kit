@@ -107,6 +107,7 @@ The prototype removes the misplaced lines. It still leaves large conflict blocks
 - **IMP-003**: Filter the common lines in `merge.mjs`, classify the file in `writer.mjs`, and print the difference from `cli.mjs` and `ui.mjs`.
 - **IMP-004**: `doctor` keeps listing the file as customized (ADR-0030).
 - **IMP-005**: Update `docs/updating.md`, the CLI reference, the changelog, and the wiki. Release as a minor version under its own release ADR.
+- **IMP-006**: Clarified during implementation: version pins are not listed as changes, because they move at every release. A rewritten file whose only kit changes are pins is reported as having no kit changes.
 
 ## References
 
