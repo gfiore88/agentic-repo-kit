@@ -56,7 +56,7 @@ Read this page first and open only the documents relevant to the active task.
 - [Minor release 0.15.0](../adr/adr-0033-minor-release-0-15-0.md): accepted SemVer minor release of the ADR-0032 work.
 - [Outcome-first README and separate reference pages](../adr/adr-0034-outcome-first-readme-and-reference-pages.md): accepted README rewrite with a real self-annealing case, stated limits, and four reference pages; replaces the README layout of ADR-0004.
 - [Keep existing Git hooks with --enforce hooks](../adr/adr-0035-keep-existing-git-hooks-with-enforce-hooks.md): accepted installer that never replaces existing hooks, a block that links the gate to them, and the hook state in `doctor` and `status`.
-- [Minor release 0.16.0](../adr/adr-0036-minor-release-0-16-0.md): proposed SemVer minor release of the ADR-0034 and ADR-0035 work, prepared in a pull request and tagged after the merge.
+- [Minor release 0.16.0](../adr/adr-0036-minor-release-0-16-0.md): accepted SemVer minor release of the ADR-0034 and ADR-0035 work, prepared in a pull request and tagged after the merge.
 - [Overview](overview.md): concise system model and terminology.
 - [Kernel and adapters](architecture/kernel-and-adapters.md): canonical kernel, generated projections, selection, and integrity.
 - [Upstream content and provenance](architecture/upstream-content-and-provenance.md): imported sources, pins, licenses, and refresh policy.

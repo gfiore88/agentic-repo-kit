@@ -7,9 +7,9 @@ updated: 2026-12-17
 
 # Knowledge Log
 
-## [2026-12-17] decision | Minor release 0.16.0 proposed
+## [2026-12-17] release | 0.16.0
 
-- Proposed ADR-0036 for the ADR-0034 and ADR-0035 work. The pull request contains the version and changelog. The tag and the npm publication wait for the owner's acceptance.
+- Accepted ADR-0036 and released the ADR-0034 and ADR-0035 work as 0.16.0 (SemVer minor). The version and changelog went through a pull request, and the tag was created on the merged commit; published via the GitHub release and the Trusted Publishing workflow.
 - Pre-publish checks on the packed 0.16.0: a new repository with all 8 adapters and `--enforce ci` is healthy under `doctor --strict`, passes `knowledge lint` and `verify`, and its generated links resolve. `update --yes` merged a customized `AGENTS.md` in a repository initialized with 0.15.0 and moved all 18 version pins. With `core.hooksPath = .husky/_`, `--enforce hooks` left the setting unchanged.
 
 ## [2026-12-17] implementation | Existing Git hooks are kept
