@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { createInterface } from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import { parseArgs, parseRuntimeSelection } from "./args.mjs";
+import { planAdoption } from "./adoption.mjs";
 import { RUNTIME_CATALOG, runtimeIds } from "./catalog.mjs";
 import { detectRuntimes } from "./detect.mjs";
 import { blueprintLowRiskPolicy, buildPlan, readKitVersion, sha256 } from "./plan.mjs";
@@ -46,7 +47,8 @@ Otherwise run every command as "npx agentic-repo-kit <command>", for example
 Options:
   --runtime <ids|auto|none>  Override runtime selection (default: auto)
   --profile <full|core>      Skill profile: every bundled skill or the governance kernel only (default full)
-  --force                    update: overwrite kernel files you modified (default: stop and report)
+  --keep-instructions        init: keep your existing AGENTS.md, CLAUDE.md, and similar files below the kit's text
+  --force                    update: take the kit's version of kernel files you modified (default: merge)
   --adopt                    update: adopt a kernel whose scaffold.lock is lost (differing kernel files are conflicts)
   --strict                   doctor: count customized kernel files as unhealthy
   --git-exclude, --exclude   Add generated paths to .git/info/exclude
@@ -126,18 +128,45 @@ function printUpdatePlan({ cwd, runtimes, inspection, gitExclude, enforce, profi
   for (const item of inspection.conflicts) output.write(`  conflict (${adopting ? "differs from this version" : "modified by you"}): ${item}\n`);
 }
 
-async function confirm(message, ui) {
+async function confirm(message, ui, { defaultYes = true } = {}) {
   const readline = createInterface({ input, output });
+  const choices = defaultYes ? "[Y/n]" : "[y/N]";
   try {
     const prompt = ui.rich
-      ? `  ${ui.style.accent("?")} ${ui.style.bold(message)} ${ui.style.dim("[Y/n]")} `
-      : `${message} [Y/n] `;
+      ? `  ${ui.style.accent("?")} ${ui.style.bold(message)} ${ui.style.dim(choices)} `
+      : `${message} ${choices} `;
     const answer = (await readline.question(prompt)).trim().toLowerCase();
     if (ui.rich) output.write("\n");
-    return answer === "" || answer === "y" || answer === "yes";
+    return answer === "" ? defaultYes : answer === "y" || answer === "yes";
   } finally {
     readline.close();
   }
+}
+
+const ADOPTION_LABELS = { combine: "combine", replace: "use the kit's file", "replace-link": "replace the link", keep: "keep yours" };
+
+// Decides what happens to files that exist before the first `init` (ADR-0037).
+// Returns the approved adoption, or null when the run must stop without writing.
+async function resolveConflicts(options, ui, adoption) {
+  const blocked = adoption.filter((item) => item.action === "blocked");
+  if (blocked.length > 0) {
+    if (!options.json) {
+      output.write("These files need a manual step before init can continue:\n");
+      for (const item of blocked) output.write(`  ${item.path}: ${item.reason}; ${item.step}\n`);
+    }
+    return null;
+  }
+  if (!options.json) {
+    output.write("Existing files can be adopted:\n");
+    for (const item of adoption) output.write(`  ${ADOPTION_LABELS[item.action]}: ${item.path} (${item.reason})\n`);
+  }
+  if (options.keepInstructions) return adoption;
+  const interactive = !options.yes && !options.dryRun && !options.json && input.isTTY && output.isTTY;
+  if (interactive && await confirm("Adopt these files?", ui, { defaultYes: false })) return adoption;
+  if (!options.json) {
+    output.write("Next step: run init again with --keep-instructions to adopt them. Or move them aside, run init, and add your rules to the new AGENTS.md.\n");
+  }
+  return null;
 }
 
 async function runInit(options) {
@@ -151,9 +180,17 @@ async function runInit(options) {
   const plan = await buildPlan({ assetsRoot, skillsRoot, runtimes, enforce, profile });
   const inspection = await inspectPlan(cwd, plan);
   const { hooks, kept } = await previewHooks(cwd, enforce);
+  // A second adoption would add the owner's text twice, so only a repository that
+  // the kit has never written to qualifies. AGENTS.md alone proves nothing: owners have one.
+  const initialized = (await inspectScaffoldLock(cwd)).state !== "missing" || (await findKernelMarkers(cwd)).includes(".agents/registry.md");
+  if (options.keepInstructions && initialized) {
+    process.stderr.write("Error: --keep-instructions applies only to the first init, and this repository already has the kit's files. Run `npx agentic-repo-kit update`, which merges your changes.\n");
+    return 1;
+  }
+  let adoption = initialized ? [] : await planAdoption(cwd, plan, inspection.conflicts);
 
   if (options.json) {
-    output.write(`${JSON.stringify({ cwd, detected, runtimes, profile, enforcement: enforce, hooks, gitExclude: options.gitExclude, ...inspection }, null, 2)}\n`);
+    output.write(`${JSON.stringify({ cwd, detected, runtimes, profile, enforcement: enforce, hooks, gitExclude: options.gitExclude, ...inspection, adoption: adoption.map(({ content: _content, ...item }) => item) }, null, 2)}\n`);
   } else if (ui.rich) {
     output.write(renderInitPlan(ui, {
       cwd,
@@ -169,8 +206,14 @@ async function runInit(options) {
   } else printPlan({ cwd, runtimes, detected, inspection, detectionMode: selection.mode, gitExclude: options.gitExclude, enforce, profile });
 
   if (inspection.conflicts.length > 0) {
-    if (!options.json) output.write(ui.line("error", "No files written because preflight found conflicts."));
-    return 1;
+    adoption = initialized ? null : await resolveConflicts(options, ui, adoption);
+    if (!adoption) {
+      if (!options.json) {
+        if (initialized) output.write("This repository already has the kit's files. Run `npx agentic-repo-kit update`, which merges your changes.\n");
+        output.write(ui.line("error", "No files written because preflight found conflicts."));
+      }
+      return 1;
+    }
   }
   if (options.dryRun) {
     if (kept && !options.json) writeHookProblem(ui, hooks);
@@ -185,7 +228,7 @@ async function runInit(options) {
     return input.isTTY ? 0 : 2;
   }
 
-  const result = await applyPlan(cwd, plan);
+  const result = await applyPlan(cwd, plan, { adoption });
   if (options.gitExclude) {
     const excludeResult = await applyGitExclude(cwd);
     if (!options.json) {
@@ -196,6 +239,10 @@ async function runInit(options) {
   const hooksSettled = await applyHookEnforcement(cwd, enforce, options, ui);
   if (!options.json) {
     output.write(ui.line("success", `Initialization complete. Created ${result.created.length} file(s).`, `Initialization complete: created ${plural(result.created.length, "file")}`));
+    const combined = adoption.filter((item) => item.action === "combine").map((item) => item.path);
+    if (combined.length > 0) {
+      output.write(ui.line("warning", `Review ${combined.join(", ")}: your instructions are now below the kit's, and the two can contradict each other.`));
+    }
     if (ui.rich) output.write(renderNextSteps(ui));
   }
   return hooksSettled ? 0 : 1;

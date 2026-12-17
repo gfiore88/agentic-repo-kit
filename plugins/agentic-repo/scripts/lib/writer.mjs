@@ -1,4 +1,4 @@
-import { access, mkdir, readFile, readdir, rmdir, unlink, writeFile } from "node:fs/promises";
+import { access, lstat, mkdir, readFile, readdir, rmdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { isUserOwnedPath } from "./catalog.mjs";
 import { inspectScaffoldLock } from "./lock.mjs";
@@ -23,11 +23,12 @@ export async function inspectPlan(cwd, plan) {
 
   for (const file of plan.files) {
     const target = path.join(cwd, file.path);
-    if (!await exists(target)) {
+    // A broken link or a folder in the place of a file is a conflict, not a new file.
+    try { await lstat(target); } catch {
       created.push(file.path);
       continue;
     }
-    const current = await readFile(target, "utf8");
+    const current = await readFile(target, "utf8").catch(() => null);
     if (current === file.content) skipped.push(file.path);
     else conflicts.push(file.path);
   }
@@ -35,15 +36,23 @@ export async function inspectPlan(cwd, plan) {
   return { created, skipped, conflicts };
 }
 
-export async function applyPlan(cwd, plan, { dryRun = false } = {}) {
+// `adoption` holds the owner-approved result for each conflicting file (ADR-0037).
+export async function applyPlan(cwd, plan, { dryRun = false, adoption = [] } = {}) {
   const result = await inspectPlan(cwd, plan);
-  if (dryRun || result.conflicts.length > 0) return result;
+  const adopted = new Map(adoption.filter((item) => item.action !== "blocked").map((item) => [item.path, item]));
+  if (dryRun || result.conflicts.some((relative) => !adopted.has(relative))) return result;
 
   for (const relative of result.created) {
     const file = plan.files.find((candidate) => candidate.path === relative);
     const target = path.join(cwd, relative);
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, file.content, { encoding: "utf8", flag: "wx" });
+  }
+  for (const { path: relative, action, content } of adopted.values()) {
+    if (action === "keep") continue;
+    const target = path.join(cwd, relative);
+    if (action === "replace-link") await unlink(target);
+    await writeFile(target, content, { encoding: "utf8", flag: action === "replace-link" ? "wx" : "w" });
   }
   return result;
 }
