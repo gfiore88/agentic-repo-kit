@@ -4,9 +4,9 @@ All notable changes to Agentic Repository Kit are documented here.
 
 The project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.17.0] - 2026-12-17
 
-`init` works in repositories that already have instructions for coding agents. Decision recorded in `ADR-0037`.
+`init` works in repositories that already have instructions for coding agents. Decision recorded in `ADR-0037`; release recorded in `ADR-0038`.
 
 ### Added
 
