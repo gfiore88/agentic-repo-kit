@@ -7,6 +7,10 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] implementation | verify reports an unreadable knowledge base
+
+- Accepted and implemented ADR-0043. With `scaffold.lock` present, `verify` fails when the knowledge lint cannot run, and the message for a missing index says how to restore it. A checkout without the kit's files still passes.
+
 ## [2026-12-17] decision | Unreadable knowledge base in verify proposed
 
 - Proposed ADR-0043. `verify` ignores every error of the knowledge lint, so it accepts an initialized repository whose `docs/wiki/index.md` was deleted, and the CI gate and the pre-push hook let the change pass. The proposal reports the error when `scaffold.lock` exists and still accepts a checkout without the kit's files. Implementation waits for the owner's acceptance.
