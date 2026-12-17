@@ -7,9 +7,9 @@ updated: 2026-12-17
 
 # Knowledge Log
 
-## [2026-12-17] decision | Minor release 0.18.0 proposed
+## [2026-12-17] release | 0.18.0
 
-- Proposed ADR-0040 for the ADR-0039 work. The pull request contains the version and changelog. The tag and the npm publication wait for the owner's acceptance.
+- Accepted ADR-0040 and released the ADR-0039 work as 0.18.0 (SemVer minor), with the same procedure as 0.16.0; published via the GitHub release and the Trusted Publishing workflow.
 - Pre-publish checks on the packed 0.18.0: a new repository with all 8 adapters and `--enforce ci` is healthy under `doctor --strict` and passes `knowledge lint` and `verify`. `update --yes` merged a contract with the owner's own sections in a repository initialized with 0.17.0, without conflict markers, and moved all 18 version pins. `status` then reported a repeated instruction. A dry run on a copy of a private project that uses 0.14.0 planned one clean merge and no conflicts.
 
 ## [2026-12-17] implementation | Friction diagnoses are kept
