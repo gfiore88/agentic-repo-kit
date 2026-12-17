@@ -4,9 +4,9 @@ All notable changes to Agentic Repository Kit are documented here.
 
 The project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.16.0] - 2026-12-17
 
-`--enforce hooks` keeps the Git hooks you already have, and the README is easier to start from. Decisions recorded in `ADR-0034` and `ADR-0035`.
+`--enforce hooks` keeps the Git hooks you already have, and the README is easier to start from. Decisions recorded in `ADR-0034` and `ADR-0035`; release recorded in `ADR-0036`.
 
 ### Fixed
 
