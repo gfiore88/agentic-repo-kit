@@ -122,6 +122,7 @@ async function kernelStatus(cwd) {
     untracked: doctor.untracked.length,
     conflicted: doctor.conflicted?.length ?? 0,
     pending: doctor.pending?.length ?? 0,
+    hooks: doctor.hooks?.state ?? null,
   };
 }
 
@@ -163,6 +164,7 @@ export function formatStatus(cwd, status) {
     const { ok, missing, divergent } = kernel.integrity;
     lines.push(`Integrity: ${ok ? `healthy${divergent > 0 ? ` (${divergent} customized)` : ""}` : `unhealthy (missing ${missing}, conflict markers ${kernel.conflicted}; run doctor)`}`);
     if (kernel.untracked > 0) lines.push(`Git: ${kernel.untracked} kernel file(s) neither committed nor excluded; commit them or run exclude (see doctor)`);
+    if (kernel.hooks) lines.push(`Hooks: ${kernel.hooks}${{ inactive: "; Git does not run the governance gate (see doctor)", shadowing: "; hooks in .git/hooks do not run (see doctor)" }[kernel.hooks] ?? ""}`);
     if (kernel.conflicted > 0) lines.push(`Merge: ${kernel.conflicted} kernel file(s) with unresolved conflict markers from update; resolve them (see doctor)`);
     if (kernel.pending > 0) lines.push(`Pending: ${kernel.pending} kernel file(s) wait for the kit's changes; run update when the npm registry is reachable`);
   } else lines.push("Kernel: not initialized (no readable scaffold.lock)");

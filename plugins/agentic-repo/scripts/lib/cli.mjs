@@ -16,7 +16,7 @@ import { createGovernedArtifact, recordAdrReview } from "./artifacts.mjs";
 import { lintKnowledge } from "./knowledge.mjs";
 import { collectStatus, formatStatus } from "./status.mjs";
 import { applyGitExclude, inspectGitExclude, removeGitExclude } from "./exclude.mjs";
-import { installGitHooks, uninstallGitHooks } from "./hooks.mjs";
+import { describeHookProblem, HOOK_LINK_BLOCK, inspectGitHooks, installGitHooks, uninstallGitHooks } from "./hooks.mjs";
 import { createUi, plural, renderHelp, renderInitPlan, renderNextSteps, renderUpdatePlan } from "./ui.mjs";
 
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
@@ -150,9 +150,10 @@ async function runInit(options) {
   const runtimes = selection.mode === "auto" ? detected.map((item) => item.id) : selection.runtimes;
   const plan = await buildPlan({ assetsRoot, skillsRoot, runtimes, enforce, profile });
   const inspection = await inspectPlan(cwd, plan);
+  const { hooks, kept } = await previewHooks(cwd, enforce);
 
   if (options.json) {
-    output.write(`${JSON.stringify({ cwd, detected, runtimes, profile, enforcement: enforce, gitExclude: options.gitExclude, ...inspection }, null, 2)}\n`);
+    output.write(`${JSON.stringify({ cwd, detected, runtimes, profile, enforcement: enforce, hooks, gitExclude: options.gitExclude, ...inspection }, null, 2)}\n`);
   } else if (ui.rich) {
     output.write(renderInitPlan(ui, {
       cwd,
@@ -172,6 +173,7 @@ async function runInit(options) {
     return 1;
   }
   if (options.dryRun) {
+    if (kept && !options.json) writeHookProblem(ui, hooks);
     if (ui.rich) output.write(ui.line("info", "Dry run: no files written."));
     return 0;
   }
@@ -191,27 +193,46 @@ async function runInit(options) {
       else output.write(ui.line("warning", "Notice: .git directory not found; skipped .git/info/exclude.", ".git directory not found; skipped .git/info/exclude."));
     }
   }
-  await applyHookEnforcement(cwd, enforce, options, ui);
+  const hooksSettled = await applyHookEnforcement(cwd, enforce, options, ui);
   if (!options.json) {
     output.write(ui.line("success", `Initialization complete. Created ${result.created.length} file(s).`, `Initialization complete: created ${plural(result.created.length, "file")}`));
     if (ui.rich) output.write(renderNextSteps(ui));
   }
-  return 0;
+  return hooksSettled ? 0 : 1;
 }
 
+function writeHookProblem(ui, hooks) {
+  const { problem, steps, link } = describeHookProblem(hooks);
+  output.write(ui.line("warning", problem));
+  output.write(`${steps}\n`);
+  if (link) output.write(`\n${HOOK_LINK_BLOCK}\n`);
+}
+
+// Existing hooks that the run will keep, announced before anything is written.
+async function previewHooks(cwd, enforce) {
+  const hooks = enforce === "hooks" ? await inspectGitHooks(cwd) : null;
+  return { hooks, kept: Boolean(hooks?.ok && !hooks.installable && hooks.state !== "linked") };
+}
+
+// Returns false when the owner still has to act before Git runs the gate, or
+// before hooks hidden by an earlier version run again (ADR-0035).
 async function applyHookEnforcement(cwd, enforce, options, ui) {
   if (enforce === "hooks") {
     const result = await installGitHooks(cwd);
+    const settled = !describeHookProblem(result);
     if (!options.json) {
-      if (result.ok) output.write(ui.line("success", `Installed local governance hooks via core.hooksPath (${result.hooksPath}).`));
-      else output.write(ui.line("warning", "Notice: .git directory not found; skipped hook installation.", ".git directory not found; skipped hook installation."));
+      if (!result.ok) output.write(ui.line("warning", "Notice: .git directory not found; skipped hook installation.", ".git directory not found; skipped hook installation."));
+      else if (!settled) writeHookProblem(ui, result);
+      else if (result.state === "linked") output.write(ui.line("success", `Local governance hook is linked from ${result.linkTarget}.`));
+      else output.write(ui.line("success", `Installed local governance hooks via core.hooksPath (${result.hooksPath}).`));
     }
-    return;
+    return settled;
   }
   const result = await uninstallGitHooks(cwd);
   if (result.ok && result.removed && !options.json) {
     output.write(ui.line("success", "Reset core.hooksPath: local governance hooks disabled."));
   }
+  return true;
 }
 
 async function runUpdate(options) {
@@ -272,9 +293,10 @@ async function runUpdate(options) {
   const lowRiskTier = await inspectLowRiskOptIn(cwd, options.enableLowRisk);
   const excludeState = await inspectGitExclude(cwd);
   const shouldGitExclude = options.gitExclude || excludeState.active || excludeState.legacy;
+  const { hooks, kept } = await previewHooks(cwd, enforce);
 
   if (options.json) {
-    output.write(`${JSON.stringify({ cwd, adopt: adopting, runtimes, profile, enforcement: enforce, gitExclude: shouldGitExclude, lowRiskTier, ...report }, null, 2)}\n`);
+    output.write(`${JSON.stringify({ cwd, adopt: adopting, runtimes, profile, enforcement: enforce, hooks, gitExclude: shouldGitExclude, lowRiskTier, ...report }, null, 2)}\n`);
   } else if (ui.rich) {
     output.write(renderUpdatePlan(ui, {
       cwd,
@@ -303,6 +325,7 @@ async function runUpdate(options) {
     return 1;
   }
   if (options.dryRun) {
+    if (kept && !options.json) writeHookProblem(ui, hooks);
     if (ui.rich) output.write(ui.line("info", "Dry run: no files written."));
     return attention > 0 ? 1 : 0;
   }
@@ -326,7 +349,7 @@ async function runUpdate(options) {
       else output.write(ui.line("warning", "Notice: .git directory not found; skipped .git/info/exclude.", ".git directory not found; skipped .git/info/exclude."));
     }
   }
-  await applyHookEnforcement(cwd, enforce, options, ui);
+  const hooksSettled = await applyHookEnforcement(cwd, enforce, options, ui);
   if (!options.json) {
     const action = adopting ? "Kernel adoption" : "Kernel update";
     const counts = [
@@ -343,7 +366,7 @@ async function runUpdate(options) {
     for (const item of result.kept) output.write(ui.line("warning", `Kept your version of ${item.path}; the kit's changes were not applied (${item.reason}). Re-run update when it can be merged, or use --force to take the kit's version.`));
     if (ui.rich) output.write("\n");
   }
-  return result.conflicted.length + result.kept.length > 0 ? 1 : 0;
+  return result.conflicted.length + result.kept.length > 0 || !hooksSettled ? 1 : 0;
 }
 
 async function excludeCommand(options) {
@@ -405,6 +428,11 @@ async function doctorCommand(options) {
       output.write(`Untracked: ${result.untracked.length} kernel file(s) are neither committed nor excluded (${sample}${result.untracked.length > 3 ? ", ..." : ""})\n`);
       output.write("Next step: commit them, or run `npx agentic-repo-kit exclude` if they must stay out of Git (for example in a client repository).\n");
     } else if (result.lockState === "ok" && !result.trackingChecked) output.write("Git tracking: not checked (no readable Git index)\n");
+    if (result.hooks) {
+      output.write(`Governance hook: ${result.hooks.state ?? "not checked (no Git directory)"}\n`);
+      const attention = describeHookProblem(result.hooks);
+      if (attention) output.write(`${attention.problem}\n${attention.steps}\n${attention.link ? `\n${HOOK_LINK_BLOCK}\n` : ""}`);
+    }
     if (result.error) output.write(`Lock: ${result.error}\n`);
     if (result.hint) output.write(`Next step: ${result.hint}\n`);
     output.write(result.ok ? "Status: healthy\n" : "Status: unhealthy\n");
