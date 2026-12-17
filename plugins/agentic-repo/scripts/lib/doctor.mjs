@@ -2,6 +2,7 @@ import { access, readFile } from "node:fs/promises";
 import path from "node:path";
 import { inspectGitExclude } from "./exclude.mjs";
 import { readTrackedPaths, resolveGitDirs } from "./git.mjs";
+import { inspectGitHooks } from "./hooks.mjs";
 import { describeLockProblem, findKernelMarkers, inspectScaffoldLock, readScaffoldYaml } from "./lock.mjs";
 import { hasConflictMarkers } from "./merge.mjs";
 import { sha256 } from "./plan.mjs";
@@ -44,6 +45,7 @@ export async function runDoctor(cwd, { strict = false } = {}) {
       pending: [],
       trackingChecked: false,
       untracked: [],
+      hooks: null,
       error: problem,
       hint,
     };
@@ -83,6 +85,8 @@ export async function runDoctor(cwd, { strict = false } = {}) {
     conflicted,
     pending,
     ...tracking,
+    // Local Git configuration, not kernel content, so it never changes `ok` (ADR-0035).
+    hooks: lock.enforcement === "hooks" ? await inspectGitHooks(cwd) : null,
   };
 }
 
