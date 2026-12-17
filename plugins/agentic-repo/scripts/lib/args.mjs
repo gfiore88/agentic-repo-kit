@@ -37,6 +37,7 @@ export function parseArgs(argv) {
     enableLowRisk: false,
     adopt: false,
     strict: false,
+    keepInstructions: false,
     gitExclude: false,
     remove: false,
     list: false,
@@ -61,6 +62,7 @@ export function parseArgs(argv) {
     else if (arg === "--enable-low-risk") options.enableLowRisk = true;
     else if (arg === "--adopt") options.adopt = true;
     else if (arg === "--strict") options.strict = true;
+    else if (arg === "--keep-instructions") options.keepInstructions = true;
     else if (arg === "--cwd") {
       options.cwd = takeValue(args, index, arg);
       index += 1;
@@ -128,6 +130,9 @@ export function parseArgs(argv) {
   }
   if (options.adopt && options.command !== "update") {
     throw new Error("--adopt applies only to update");
+  }
+  if (options.keepInstructions && options.command !== "init") {
+    throw new Error("--keep-instructions applies only to init");
   }
   if (options.strict && options.command !== "doctor") {
     throw new Error("--strict applies only to doctor");
