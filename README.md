@@ -52,7 +52,7 @@ It also includes 31 engineering skills, such as test-driven development, code re
 
 Run `init` in a new or existing repository. It looks for AI tools in the repository and on your machine, shows the plan, and asks before writing. To choose the tools yourself, add for example `--runtime claude-code,codex`.
 
-**Already have an `AGENTS.md` or `CLAUDE.md`?** `init` never overwrites a file that differs from its own, so it stops and writes nothing. Move your file aside, run `init`, then add your rules to the new `AGENTS.md`. Later updates keep them.
+**Already have an `AGENTS.md` or `CLAUDE.md`?** `init` shows what it would do with each file and asks first. If you agree, it puts the kit's text at the top and your text, unchanged, below it. Later updates keep your rules. In scripts, add `--keep-instructions`. Read the combined file once, because your rules and the kit's can contradict each other.
 
 Commit the generated files, then give your agent a real task:
 
