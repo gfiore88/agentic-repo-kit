@@ -7,6 +7,11 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] release | 0.17.0 publication check
+
+- The npm registry lists `latest` 0.17.0 with an SLSA v1 provenance attestation, about two minutes after the workflow finished. The package has no dependencies and no install scripts. The npm page of 0.17.0 shows the current README and loads the diagram.
+- `npx agentic-repo-kit@0.17.0 init --keep-instructions` kept an existing `AGENTS.md` text byte for byte and replaced a `CLAUDE.md` link to it; a later `update` exited 0. `update --yes` merged a customized `AGENTS.md` in a repository initialized with 0.16.0 and moved all 18 version pins.
+
 ## [2026-12-17] release | 0.17.0
 
 - Accepted ADR-0038 and released the ADR-0037 work as 0.17.0 (SemVer minor), with the same procedure as 0.16.0; published via the GitHub release and the Trusted Publishing workflow.
