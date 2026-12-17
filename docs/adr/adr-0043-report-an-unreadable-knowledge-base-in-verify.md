@@ -83,6 +83,7 @@ In the last two rows the kit's files are not in the checkout. Those projects kee
 - **IMP-002**: Change only the `catch` in `verify.mjs`. Give the missing-index error a code in `knowledge.mjs`, so that `verify` does not compare message text. `knowledge lint` keeps its output.
 - **IMP-003**: The test "kit-managed adapter files do not trip the ADR gate" writes a lock without a wiki. Add a minimal valid wiki to its setup and keep its assertions. The other 178 tests pass with the prototype.
 - **IMP-004**: Update `docs/enforcement.md`, the changelog, and the wiki. Release as a minor version under its own release ADR, because the gate becomes stricter.
+- **IMP-005**: Clarified during implementation: `knowledge lint` says "Missing docs/wiki/index.md" only when the file does not exist. When access to it is denied, it now shows that error instead.
 
 ## References
 
