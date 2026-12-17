@@ -6,15 +6,17 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ## [0.19.0] - 2026-12-17
 
-`update` respects an `AGENTS.md` that you rewrote. Decision recorded in `ADR-0041`; release recorded in `ADR-0042`.
+`update` respects an `AGENTS.md` that you rewrote, and `verify` no longer accepts a deleted wiki. Decisions recorded in `ADR-0041` and `ADR-0043`; release recorded in `ADR-0042`.
 
 ### Changed
 
 - A kernel file that keeps less than 20% of the kit's lines is treated as your own document. `update` leaves it unchanged, writes no conflict markers, and lists what the kit changed, by section. Each change is listed once. `update --json` gains `rewritten`.
+- `verify` is stricter: with `scaffold.lock` present, it fails when the knowledge base cannot be checked. A project that commits the lock but removed the wiki, or keeps it out of Git, must restore `docs/wiki/index.md` with `update` or exclude all the kit's files.
 
 ### Fixed
 
 - `update` no longer places the kit's changes next to unrelated blank lines. In a rewritten file, a kit paragraph could be inserted outside the conflict markers, where `doctor` and `verify` do not report it. If you resolved conflict markers in a rewritten `AGENTS.md` after an update with 0.13.0 to 0.18.0, look for a kit paragraph in an unrelated section. After an update to 0.18.0, it usually starts with "The block disappears with the chat".
+- The CI gate and the pre-push hook no longer pass a change that deletes `docs/wiki/index.md`. `verify` ignored every error of the knowledge lint.
 
 ## [0.18.0] - 2026-12-17
 

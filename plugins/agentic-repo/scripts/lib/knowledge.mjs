@@ -83,10 +83,16 @@ function validateFrontmatter(file, content, hasFact) {
   return issues;
 }
 
+// Error code of a repository without a wiki index.
+export const MISSING_INDEX = "MISSING_WIKI_INDEX";
+
 export async function lintKnowledge(cwd) {
   const wikiRoot = path.join(cwd, "docs", "wiki");
   const indexPath = path.join(wikiRoot, "index.md");
-  if (!await exists(indexPath)) throw new Error("Missing docs/wiki/index.md; run 'npx agentic-repo-kit init' first");
+  try { await access(indexPath); } catch (error) {
+    if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error;
+    throw Object.assign(new Error("Missing docs/wiki/index.md; run 'npx agentic-repo-kit init' first"), { code: MISSING_INDEX });
+  }
   const files = await markdownFiles(wikiRoot);
   const indexContent = await readFile(indexPath, "utf8");
   const brokenLinks = [];

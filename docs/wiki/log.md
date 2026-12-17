@@ -7,10 +7,18 @@ updated: 2026-12-17
 
 # Knowledge Log
 
-## [2026-12-17] decision | Minor release 0.19.0 proposed
+## [2026-12-17] release | 0.19.0
 
-- Proposed ADR-0042 for the ADR-0041 work. The pull request contains the version and changelog. The tag and the npm publication wait for the owner's acceptance.
-- Pre-publish checks on the packed 0.19.0: a new repository with all 8 adapters and `--enforce ci` is healthy under `doctor --strict` and passes `knowledge lint` and `verify`. `update --yes` merged a customized contract from 0.18.0 without conflict markers and moved all 18 version pins. A rewritten contract from 0.15.0 stayed identical and received a list of three changes, and a second update listed nothing. With 0.18.0, the same file would receive conflict markers.
+- Accepted ADR-0042, extended to ADR-0043, and released the ADR-0041 and ADR-0043 work as 0.19.0 (SemVer minor), with the same procedure as 0.16.0; published via the GitHub release and the Trusted Publishing workflow.
+- Pre-publish checks on the packed 0.19.0: a new repository with all 8 adapters and `--enforce ci` is healthy under `doctor --strict` and passes `knowledge lint` and `verify`. `update --yes` merged a customized contract from 0.18.0 without conflict markers and moved all 18 version pins. A rewritten contract from 0.15.0 stayed identical and received a list of three changes, and a second update listed nothing. With 0.18.0, the same file would receive conflict markers. `verify` fails when the wiki index is deleted and passes in a clone and a linked worktree of a project that uses `--git-exclude`.
+
+## [2026-12-17] implementation | verify reports an unreadable knowledge base
+
+- Accepted and implemented ADR-0043. With `scaffold.lock` present, `verify` fails when the knowledge lint cannot run, and the message for a missing index says how to restore it. A checkout without the kit's files still passes.
+
+## [2026-12-17] decision | Unreadable knowledge base in verify proposed
+
+- Proposed ADR-0043. `verify` ignores every error of the knowledge lint, so it accepts an initialized repository whose `docs/wiki/index.md` was deleted, and the CI gate and the pre-push hook let the change pass. The proposal reports the error when `scaffold.lock` exists and still accepts a checkout without the kit's files. Implementation waits for the owner's acceptance.
 
 ## [2026-12-17] implementation | Rewritten kernel files are kept
 

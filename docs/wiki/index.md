@@ -62,7 +62,8 @@ Read this page first and open only the documents relevant to the active task.
 - [Keep friction diagnoses and detect repeats](../adr/adr-0039-keep-friction-diagnoses-and-detect-repeats.md): accepted log entries for friction, proposals created in the same task, and repeated instructions shown by `status`.
 - [Minor release 0.18.0](../adr/adr-0040-minor-release-0-18-0.md): accepted SemVer minor release of the ADR-0039 work.
 - [Keep rewritten kernel files on update](../adr/adr-0041-keep-rewritten-kernel-files-on-update.md): accepted merge on meaningful common lines only, and a rewritten file kept unchanged with a list of the kit's changes.
-- [Minor release 0.19.0](../adr/adr-0042-minor-release-0-19-0.md): proposed SemVer minor release of the ADR-0041 work.
+- [Minor release 0.19.0](../adr/adr-0042-minor-release-0-19-0.md): accepted SemVer minor release of the ADR-0041 and ADR-0043 work.
+- [Report an unreadable knowledge base in verify](../adr/adr-0043-report-an-unreadable-knowledge-base-in-verify.md): accepted violation when the kit is present and the knowledge lint cannot run.
 - [Overview](overview.md): concise system model and terminology.
 - [Kernel and adapters](architecture/kernel-and-adapters.md): canonical kernel, generated projections, selection, and integrity.
 - [Upstream content and provenance](architecture/upstream-content-and-provenance.md): imported sources, pins, licenses, and refresh policy.
