@@ -18,7 +18,7 @@ import { lintKnowledge } from "./knowledge.mjs";
 import { collectStatus, formatStatus } from "./status.mjs";
 import { applyGitExclude, inspectGitExclude, removeGitExclude } from "./exclude.mjs";
 import { describeHookProblem, HOOK_LINK_BLOCK, inspectGitHooks, installGitHooks, uninstallGitHooks } from "./hooks.mjs";
-import { createUi, plural, renderHelp, renderInitPlan, renderNextSteps, renderUpdatePlan } from "./ui.mjs";
+import { createUi, plural, renderHelp, renderInitPlan, renderKitChanges, renderNextSteps, renderUpdatePlan, rewrittenNote } from "./ui.mjs";
 
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
 const assetsRoot = path.resolve(moduleDir, "../../assets");
@@ -107,7 +107,7 @@ const LOW_RISK_PLAN = {
   invalid: "unknown; docs/adr/gate.json is not valid JSON",
 };
 
-function printUpdatePlan({ cwd, runtimes, inspection, gitExclude, enforce, profile, lowRiskTier, adopting }) {
+function printUpdatePlan({ ui, cwd, runtimes, inspection, gitExclude, enforce, profile, lowRiskTier, adopting }) {
   output.write(`Target: ${cwd}\n`);
   if (adopting) output.write("Adoption: no scaffold.lock, so every existing kernel file that differs from this version is a conflict\n");
   output.write(`Selected adapters: ${runtimes.length > 0 ? runtimes.join(", ") : "none"}\n`);
@@ -125,7 +125,9 @@ function printUpdatePlan({ cwd, runtimes, inspection, gitExclude, enforce, profi
   for (const item of inspection.preserved) output.write(`  preserve (user): ${item}\n`);
   for (const item of inspection.conflicted) output.write(`  conflict markers (your edits and the kit's overlap): ${item}\n`);
   for (const item of inspection.kept) output.write(`  keep yours, kit changes not applied (${item.reason}): ${item.path}\n`);
+  for (const item of inspection.rewritten) output.write(`  keep (${rewrittenNote(item)}): ${item.path}\n`);
   for (const item of inspection.conflicts) output.write(`  conflict (${adopting ? "differs from this version" : "modified by you"}): ${item}\n`);
+  if (inspection.rewritten.length > 0) output.write(`\n${renderKitChanges(ui, inspection.rewritten)}\n`);
 }
 
 async function confirm(message, ui, { defaultYes = true } = {}) {
@@ -357,7 +359,7 @@ async function runUpdate(options) {
       inspection,
     }));
   } else {
-    printUpdatePlan({ cwd, runtimes, inspection, gitExclude: shouldGitExclude, enforce, profile, lowRiskTier, adopting });
+    printUpdatePlan({ ui, cwd, runtimes, inspection, gitExclude: shouldGitExclude, enforce, profile, lowRiskTier, adopting });
   }
 
   if (options.enableLowRisk && lowRiskTier === "invalid") {
@@ -411,6 +413,7 @@ async function runUpdate(options) {
       output.write(ui.line("warning", `Resolve the conflict markers (<<<<<<< yours ... >>>>>>> agentic-repo-kit) in: ${result.conflicted.join(", ")}. doctor and verify report them until they are gone.`));
     }
     for (const item of result.kept) output.write(ui.line("warning", `Kept your version of ${item.path}; the kit's changes were not applied (${item.reason}). Re-run update when it can be merged, or use --force to take the kit's version.`));
+    for (const item of result.rewritten) output.write(ui.line("info", `Kept ${item.path} as you wrote it. Bring over the kit changes listed above if you want them: they are not listed again.`));
     if (ui.rich) output.write("\n");
   }
   return result.conflicted.length + result.kept.length > 0 || !hooksSettled ? 1 : 0;

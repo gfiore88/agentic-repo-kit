@@ -2,7 +2,7 @@ import { access, lstat, mkdir, readFile, readdir, rmdir, unlink, writeFile } fro
 import path from "node:path";
 import { isUserOwnedPath } from "./catalog.mjs";
 import { inspectScaffoldLock } from "./lock.mjs";
-import { mergeThreeWay } from "./merge.mjs";
+import { isRewritten, kitChanges, mergeThreeWay } from "./merge.mjs";
 import { sha256 } from "./plan.mjs";
 
 export { isUserOwnedPath };
@@ -110,11 +110,18 @@ function carryLockEntries(lockContent, previousLock, keptPaths) {
   return `${JSON.stringify(lock, null, 2)}\n`;
 }
 
+function lockedVersion(previousLock, relative) {
+  const entry = previousLock?.managedFiles?.find((item) => item?.path === relative);
+  return entry?.kitVersion ?? previousLock?.kitVersion ?? null;
+}
+
 // Classifies every planned file against the previous scaffold.lock. A kernel-owned
 // file is replaced when its current content still matches the hash the kit recorded
 // when it last wrote it. Otherwise the owner customized it. Without `merge`, that is
 // a conflict (overridable with `force`). With `merge` (ADR-0028), the file is merged
-// against its rebuilt base, or kept with the reason when there is no base. Files the
+// against its rebuilt base, or kept with the reason when there is no base. A file that
+// the owner rewrote stays as it is, with a list of what the kit changed (ADR-0041); the
+// new lock entry means that each change is listed once. Files the
 // previous lock managed but the new plan no longer contains are removed when
 // unmodified and kept when the owner changed them.
 export async function inspectUpdate(cwd, plan, { previousLock = null, force = false, merge = null } = {}) {
@@ -126,6 +133,7 @@ export async function inspectUpdate(cwd, plan, { previousLock = null, force = fa
   const merged = [];
   const conflicted = [];
   const kept = [];
+  const rewritten = [];
   const retained = [];
   const removed = [];
   const keptOrphans = [];
@@ -148,7 +156,14 @@ export async function inspectUpdate(cwd, plan, { previousLock = null, force = fa
     else if (file.path === "scaffold.lock" || previous.get(file.path) === sha256(current) || force) updated.push(file.path);
     else if (!merge) conflicts.push(file.path);
     else if (merge.bases.has(file.path)) {
-      const result = mergeThreeWay(merge.bases.get(file.path), current, file.content, { version: merge.version });
+      const base = merge.bases.get(file.path);
+      if (isRewritten(base, current)) {
+        const changes = kitChanges(file.path, base, file.content);
+        if (changes.length === 0) retained.push(file.path);
+        else rewritten.push({ path: file.path, since: lockedVersion(previousLock, file.path), changes });
+        continue;
+      }
+      const result = mergeThreeWay(base, current, file.content, { version: merge.version });
       if (!result) kept.push({ path: file.path, reason: "the file is too large to merge" });
       else if (result.content === current) retained.push(file.path);
       else {
@@ -176,7 +191,7 @@ export async function inspectUpdate(cwd, plan, { previousLock = null, force = fa
     else keptOrphans.push(relative);
   }
 
-  return { created, updated, preserved, unchanged, conflicts, merged, conflicted, kept, retained, removed, keptOrphans, contents };
+  return { created, updated, preserved, unchanged, conflicts, merged, conflicted, kept, rewritten, retained, removed, keptOrphans, contents };
 }
 
 async function pruneEmptyParents(cwd, relative) {

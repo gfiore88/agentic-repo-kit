@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { readTarball } from "../plugins/agentic-repo/scripts/lib/base.mjs";
 import { runCli } from "../plugins/agentic-repo/scripts/lib/cli.mjs";
-import { hasConflictMarkers, mergeThreeWay } from "../plugins/agentic-repo/scripts/lib/merge.mjs";
+import { hasConflictMarkers, isRewritten, kitChanges, mergeThreeWay } from "../plugins/agentic-repo/scripts/lib/merge.mjs";
 import { sha256 } from "../plugins/agentic-repo/scripts/lib/plan.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -107,13 +107,13 @@ async function listFiles(root, current = root) {
 
 // A published "previous version" of the kit: today's sources with an older rule in
 // AGENTS.md and an extra registry line, packed like an npm tarball.
-async function previousPackage(root) {
+async function previousPackage(root, older = (text) => text) {
   const pkg = path.join(root, "pkg", "package");
   await cp(path.join(repoRoot, "plugins", "agentic-repo"), path.join(pkg, "plugins", "agentic-repo"), { recursive: true });
   await writeFile(path.join(pkg, "package.json"), `${JSON.stringify({ name: "agentic-repo-kit", version: OLD_VERSION })}\n`, "utf8");
   const blueprint = path.join(pkg, "plugins", "agentic-repo", "assets", "blueprints", "base");
   const agents = path.join(blueprint, "AGENTS.md");
-  await writeFile(agents, (await readFile(agents, "utf8")).replace(NEW_RULE, OLD_RULE), "utf8");
+  await writeFile(agents, older((await readFile(agents, "utf8")).replace(NEW_RULE, OLD_RULE)), "utf8");
   const registry = path.join(blueprint, ".agents", "registry.md");
   await writeFile(registry, `${await readFile(registry, "utf8")}\nLegacy role list.\n`, "utf8");
   const entries = [];
@@ -188,6 +188,45 @@ test("mergeThreeWay marks overlapping changes", () => {
   assert.equal(hasConflictMarkers(overlap.content), true);
   assert.equal(mergeThreeWay("a\n", "a\nours\n", "a\nkit\n").conflicts, 1, "different appends at the same place");
   assert.equal(hasConflictMarkers("<<<<<<< HEAD\nx\n=======\ny\n>>>>>>> other\n"), false, "only the kit's own markers count");
+});
+
+test("mergeThreeWay does not place kit changes next to unrelated blank lines", () => {
+  const base = "# Kit\n\nkit one\n\n```text\nkit two\n```\n\nkit three\n";
+  const theirs = "# Kit\n\nkit one\n\n```text\nkit two\n```\n\nkit new paragraph\n\nkit three\n";
+  const ours = "# Mine\n\nown one\n\n```text\nown two\n```\n\nown three\n";
+  const result = mergeThreeWay(base, ours, theirs, { version: "9.9.9" });
+  assert.equal(result.conflicts, 1);
+  const outside = result.content.replace(/^<<<<<<< yours\n[\s\S]*?^>>>>>>> .*\n/gm, "");
+  assert.doesNotMatch(outside, /kit/, "no kit line outside the markers");
+  for (const line of ours.split("\n")) assert.ok(result.content.includes(line), line);
+
+  const half = mergeThreeWay(base, "# Kit\n\nkit one\n\nown two\n\nown three\n", theirs.replace("kit one", "kit one, revised"));
+  assert.match(half.content, /^# Kit\n\nkit one, revised\n/, "sections the owner kept still receive the kit's changes");
+  assert.doesNotMatch(half.content.replace(/^<<<<<<< yours\n[\s\S]*?^>>>>>>> .*\n/gm, ""), /kit new paragraph/);
+});
+
+test("isRewritten compares the share of the kit's lines that are left", () => {
+  const lines = Array.from({ length: 20 }, (_, index) => `Kit rule ${index}`);
+  const base = `${lines.join("\n\n")}\n`;
+  const keeping = (count) => `${lines.slice(0, count).join("\n")}\n\nMy own rule.\n`;
+  assert.equal(isRewritten(base, keeping(3)), true, "15%");
+  assert.equal(isRewritten(base, keeping(4)), false, "20%");
+  assert.equal(isRewritten(base, keeping(20).replaceAll("\n", "\r\n")), false, "line endings do not count");
+  assert.equal(isRewritten("Kit rule\n\n---\n", "Mine\n"), false, "short files are always merged");
+  const nine = lines.slice(0, 9).join("\n\n---\n\n");
+  assert.equal(isRewritten(nine, "Mine\n"), false, "nine lines with text");
+  assert.equal(isRewritten(`${nine}\n\nKit rule 9\n`, "Mine\n"), true, "ten lines with text");
+});
+
+test("kitChanges names the section of each change and ignores version pins", () => {
+  const base = "# Title\n\nRun `npx --yes agentic-repo-kit@1.0.0 status`.\n\n## Work\n\n```markdown\n### Template\n```\n\nOld rule.\n\n## Done\n\nLast.\n";
+  const theirs = "# Title\n\nRun `npx --yes agentic-repo-kit@2.0.0 status`.\n\n## Work\n\n```markdown\n### Template\n```\n\nNew rule.\n\n## Done\n\nLast.\n\nAdded.\n";
+  assert.deepEqual(kitChanges("AGENTS.md", base, theirs), [
+    { section: "Work", removed: ["Old rule."], added: ["New rule."] },
+    { section: "Done", removed: [], added: ["Added."] },
+  ]);
+  assert.deepEqual(kitChanges("AGENTS.md", base, base.replace("@1.0.0", "@2.0.0")), []);
+  assert.deepEqual(kitChanges("a.toml", "# note\nold = 1\n", "# note\nnew = 1\n"), [{ section: null, removed: ["old = 1"], added: ["new = 1"] }]);
 });
 
 // --- tarball reader -------------------------------------------------------------
@@ -314,4 +353,136 @@ test("the running version is its own base and needs no download", async (t) => {
   assert.equal(await readFile(instructions, "utf8"), customized);
   const entry = JSON.parse(await readFile(path.join(repo, "scaffold.lock"), "utf8")).managedFiles.find((item) => item.path === ".github/copilot-instructions.md");
   assert.notEqual(entry.sha256, sha256(customized), "the lock keeps the kit's content as the next base");
+});
+
+// --- rewritten files (ADR-0041) -------------------------------------------------
+
+const OWN_CONTRACT = `# Project Operating Guide
+
+> **Project**: Example Shop
+
+---
+
+## 1. Mission
+
+This project sells example products.
+
+### 1.1 Reuse before build
+
+- Look for an existing library before writing one.
+
+---
+
+## 2. Workflow
+
+\`\`\`mermaid
+flowchart TD
+    A[Request] --> B[Design]
+
+    B --> C[Build]
+\`\`\`
+
+### 2.1 Bugs
+
+1. Write a failing test.
+2. Fix the cause.
+
+---
+
+## 3. Decisions
+
+\`\`\`markdown
+# Title
+
+## Context
+\`\`\`
+
+---
+
+## 4. Retrospective
+
+- Propose rule changes to the owner.
+`;
+const NEW_PARAGRAPH = "The block disappears with the chat.";
+const withoutParagraph = (text) => text.replace(new RegExp(`^${NEW_PARAGRAPH}.*\\n\\n`, "m"), "");
+
+async function rewrittenRepository(t, content = OWN_CONTRACT) {
+  const root = await tempDir(t);
+  const { pkg, tarball } = await previousPackage(root, withoutParagraph);
+  const repo = await previousRepository(root, pkg);
+  const registry = await startRegistry(t, tarball);
+  useEnv(t, { npm_config_registry: registry.url, AGENTIC_REPO_KIT_CACHE: path.join(root, "cache") });
+  const agentsPath = path.join(repo, "AGENTS.md");
+  await writeFile(agentsPath, content, "utf8");
+  return { root, repo, agentsPath };
+}
+
+test("update keeps a rewritten file and lists the kit's changes once", async (t) => {
+  const { repo, agentsPath } = await rewrittenRepository(t);
+  const lockPath = path.join(repo, "scaffold.lock");
+  const lockBefore = await readFile(lockPath, "utf8");
+
+  const preview = await run(["update", "--dry-run", "--cwd", repo]);
+  assert.equal(preview.code, 0, preview.err);
+  assert.match(preview.out, /conflicts: 0$/m);
+  assert.match(preview.out, /keep \(rewritten by you; 2 kit changes listed below\): AGENTS\.md/);
+  assert.match(preview.out, new RegExp(`Kit changes in AGENTS\\.md since ${OLD_VERSION}`));
+  assert.ok(preview.out.includes(`    - ${OLD_RULE}`));
+  assert.ok(preview.out.includes(`    + ${NEW_RULE}`));
+  assert.ok(preview.out.includes(`    + ${NEW_PARAGRAPH}`));
+  assert.match(preview.out, /^ {2}Session bootstrap$/m);
+  assert.match(preview.out, /^ {2}Development governance$/m);
+  assert.equal(await readFile(lockPath, "utf8"), lockBefore, "a dry run does not use up the list");
+
+  const result = await run(["update", "--yes", "--cwd", repo]);
+  assert.equal(result.code, 0, result.err);
+  assert.ok(result.out.includes(`    + ${NEW_RULE}`));
+  assert.match(result.out, /Kept AGENTS\.md as you wrote it\. .*not listed again/);
+  assert.equal(await readFile(agentsPath, "utf8"), OWN_CONTRACT);
+  assert.doesNotMatch(await readFile(path.join(repo, ".agents/registry.md"), "utf8"), /Legacy role list/);
+  const entry = JSON.parse(await readFile(lockPath, "utf8")).managedFiles.find((item) => item.path === "AGENTS.md");
+  assert.equal(entry.kitVersion, undefined);
+  assert.notEqual(entry.sha256, sha256(OWN_CONTRACT));
+
+  const doctor = JSON.parse((await run(["doctor", "--json", "--cwd", repo])).out);
+  assert.equal(doctor.ok, true);
+  assert.deepEqual(doctor.divergent, ["AGENTS.md"]);
+  const again = JSON.parse((await run(["update", "--yes", "--json", "--cwd", repo])).out);
+  assert.deepEqual([again.rewritten, again.retained], [[], ["AGENTS.md"]]);
+});
+
+test("update --json reports a rewritten file with its changes, and CRLF is untouched", async (t) => {
+  const own = OWN_CONTRACT.replaceAll("\n", "\r\n");
+  const { repo, agentsPath } = await rewrittenRepository(t, own);
+  const result = await run(["update", "--yes", "--json", "--cwd", repo]);
+  assert.equal(result.code, 0, result.err);
+  const report = JSON.parse(result.out);
+  assert.deepEqual([report.conflicted, report.kept, report.merged], [[], [], []]);
+  assert.equal(report.rewritten.length, 1);
+  const [{ path: file, since, changes }] = report.rewritten;
+  assert.deepEqual([file, since], ["AGENTS.md", OLD_VERSION]);
+  assert.deepEqual(changes.map((change) => change.section), ["Session bootstrap", "Development governance"]);
+  assert.deepEqual(changes[0], { section: "Session bootstrap", removed: [OLD_RULE], added: [NEW_RULE] });
+  assert.equal(await readFile(agentsPath, "utf8"), own);
+});
+
+test("update --force still replaces a rewritten file", async (t) => {
+  const { repo, agentsPath } = await rewrittenRepository(t);
+  assert.equal((await run(["update", "--yes", "--force", "--cwd", repo])).code, 0);
+  assert.ok((await readFile(agentsPath, "utf8")).includes(NEW_RULE));
+});
+
+test("a rewritten file without a base is kept and its changes are listed later", async (t) => {
+  const { repo, agentsPath } = await rewrittenRepository(t);
+  const registry = process.env.npm_config_registry;
+  process.env.npm_config_registry = await unusedRegistryUrl();
+  const offline = await run(["update", "--yes", "--json", "--cwd", repo]);
+  assert.equal(offline.code, 1);
+  assert.equal(JSON.parse(offline.out).kept[0].path, "AGENTS.md");
+  process.env.npm_config_registry = registry;
+  const online = await run(["update", "--yes", "--json", "--cwd", repo]);
+  assert.equal(online.code, 0, online.err);
+  const [entry] = JSON.parse(online.out).rewritten;
+  assert.deepEqual([entry.since, entry.changes.length], [OLD_VERSION, 2]);
+  assert.equal(await readFile(agentsPath, "utf8"), OWN_CONTRACT);
 });
