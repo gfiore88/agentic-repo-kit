@@ -76,7 +76,7 @@ More ready-to-use requests are in [Prompts for everyday work](docs/prompts.md).
 
 ### How much it adds
 
-With Claude Code and Codex, version 0.16.0 creates 132 files: skills, agent definitions, workflows, and documentation templates. For a smaller start, the `core` profile with Claude Code creates 83:
+With Claude Code and Codex, version 0.17.0 creates 132 files: skills, agent definitions, workflows, and documentation templates. For a smaller start, the `core` profile with Claude Code creates 83:
 
 ```bash
 npx agentic-repo-kit init --profile core --runtime claude-code

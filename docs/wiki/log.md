@@ -10,6 +10,7 @@ updated: 2026-12-17
 ## [2026-12-17] decision | Minor release 0.17.0 proposed
 
 - Proposed ADR-0038 for the ADR-0037 work. The pull request contains the version and changelog. The tag and the npm publication wait for the owner's acceptance.
+- Pre-publish checks on the packed 0.17.0: a new repository with all 8 adapters and `--enforce ci` is healthy under `doctor --strict` and passes `knowledge lint` and `verify`. `--keep-instructions` kept an existing `AGENTS.md` text byte for byte, and `update` then exited 0. `update --yes` merged a customized `AGENTS.md` in a repository initialized with 0.16.0 and moved all 18 version pins.
 
 ## [2026-12-17] implementation | Existing instruction files can be adopted
 
