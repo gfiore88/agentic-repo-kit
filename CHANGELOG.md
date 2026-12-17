@@ -4,6 +4,18 @@ All notable changes to Agentic Repository Kit are documented here.
 
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+`update` respects an `AGENTS.md` that you rewrote. Decision recorded in `ADR-0041`.
+
+### Changed
+
+- A kernel file that keeps less than 20% of the kit's lines is treated as your own document. `update` leaves it unchanged, writes no conflict markers, and lists what the kit changed, by section. Each change is listed once. `update --json` gains `rewritten`.
+
+### Fixed
+
+- `update` no longer places the kit's changes next to unrelated blank lines. In a rewritten file, a kit paragraph could be inserted outside the conflict markers, where `doctor` and `verify` do not report it. If you resolved conflict markers in a rewritten `AGENTS.md` after an update with 0.13.0 to 0.18.0, look for a kit paragraph in an unrelated section. After an update to 0.18.0, it usually starts with "The block disappears with the chat".
+
 ## [0.18.0] - 2026-12-17
 
 Lessons from finished tasks no longer disappear with the chat. Decision recorded in `ADR-0039`; release recorded in `ADR-0040`.

@@ -57,6 +57,7 @@ agentic-repo init
 
 # Upgrade kernel skills and rules without touching user documentation
 agentic-repo update
+agentic-repo update --dry-run        # preview, including the kit's changes to files you rewrote
 agentic-repo update --force          # take the kit's version of kernel files you modified instead of merging
 agentic-repo update --enable-low-risk # opt in: add the default low-risk tier policy to docs/adr/gate.json
 agentic-repo update --adopt --runtime <ids|none> # recover a kernel whose scaffold.lock was lost

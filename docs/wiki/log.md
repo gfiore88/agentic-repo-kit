@@ -7,6 +7,11 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] implementation | Rewritten kernel files are kept
+
+- Accepted and implemented ADR-0041. `update` no longer attaches kit changes to blank lines, and it leaves a file with less than 20% of the kit's lines unchanged and lists the kit's changes.
+- On temporary copies of four private projects, the two rewritten contracts stayed identical and received a list of three changes, and the two customized ones merged without conflicts, as before.
+
 ## [2026-12-17] decision | Rewritten kernel files on update proposed
 
 - Proposed ADR-0041. In two private projects that had replaced the kit's `AGENTS.md` with their own, `update` to 0.18.0 wrote conflict blocks in unrelated places and inserted one kit paragraph outside the markers, where no check reports it. A generic file reproduces it. The merge attaches changes to blank lines. A prototype that ignores them leaves no misplaced line and passes all 171 tests. Implementation waits for the owner's acceptance.

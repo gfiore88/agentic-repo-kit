@@ -14,6 +14,7 @@ npx agentic-repo-kit update
 >
 > - **The base.** `update` rebuilds that content from the kit version recorded in `scaffold.lock`. It downloads the version from your configured npm registry, checks it against the registry's integrity hash, and caches it. It uses a file only when it matches the hash in the lock.
 > - **Overlapping edits.** When your edits and the kit's touch the same lines, the file gets conflict markers (`<<<<<<< yours` … `>>>>>>> agentic-repo-kit <version>`) and every other file is still updated. `update` lists the file and exits with status 1, and `doctor` and `verify` report the markers until you resolve them.
+> - **A file you rewrote.** When less than 20% of the kit's lines are left in a file, `update` treats it as your own document and does not change it. It lists what the kit changed in its own text since the last update, by section, so that you can bring over what you want. Each change is listed once; `--dry-run` shows the list without using it up. Short files, with fewer than 10 lines of text from the kit, are always merged.
 > - **No base.** Offline, or when the base cannot be verified, your file is kept unchanged and listed, and a later `update` merges it.
 > - **`--force`** takes the kit's version instead.
 > - **Retired files.** Files the kit no longer generates (a dropped runtime, a changed enforcement mode, a retired agent) are removed when unmodified and kept when you changed them.
