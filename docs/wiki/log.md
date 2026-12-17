@@ -7,6 +7,11 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] decision | Keep existing Git hooks proposed
+
+- Proposed ADR-0035 for issue #6. Reproductions show that `--enforce hooks` also disables plain hooks in `.git/hooks`, that `update` repeats the replacement, and that `--enforce none` does not restore the previous value.
+- A prototype block that runs the gate from the owner's `pre-push` and returns the pushed refs to it worked with a plain hook and with Husky 9. Implementation waits for the owner's acceptance.
+
 ## [2026-12-17] implementation | Outcome-first README accepted
 
 - Accepted ADR-0034 and amended PRD-0002. The README opens with the outcome and a real self-annealing case, and reference material lives in `docs/cli.md`, `docs/updating.md`, `docs/enforcement.md`, and `docs/prompts.md`. The npm page shows the change after the next patch release.
