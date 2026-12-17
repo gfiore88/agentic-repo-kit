@@ -7,6 +7,11 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] implementation | Fewer manual merges on update
+
+- Accepted and implemented ADR-0044. `update` finds the base of a lock without a version by the file hashes, moves the kit's own version pins before it merges, and generated files end with one newline.
+- On a temporary copy of a private project created with 0.6.0, `update` found the base without any change to the lock and left conflicts only in the four files where the owner and the kit changed the same rule.
+
 ## [2026-12-17] decision | Fewer manual merges on update proposed
 
 - Proposed ADR-0044. `update` applies no kit change to customized files when the lock predates 0.7.0, and an edited line with a version pin conflicts at every release. In a prototype, file hashes found the base for repositories created with 0.1.0, 0.2.2, and 0.6.0, and edited pinned lines from 0.15.0 and 0.18.0 merged without conflicts. The proposal also removes an extra blank line at the end of 30 generated files. Implementation waits for the owner's acceptance.
