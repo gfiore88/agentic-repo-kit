@@ -7,6 +7,10 @@ updated: 2026-12-17
 
 # Knowledge Log
 
+## [2026-12-17] implementation | Outcome-first README accepted
+
+- Accepted ADR-0034 and amended PRD-0002. The README opens with the outcome and a real self-annealing case, and reference material lives in `docs/cli.md`, `docs/updating.md`, `docs/enforcement.md`, and `docs/prompts.md`. The npm page shows the change after the next patch release.
+
 ## [2026-12-17] decision | Outcome-first README proposed
 
 - Proposed ADR-0034: a shorter README that opens with the outcome and a real self-annealing case, with reference material in four pages under `docs/`. It waits for the owner's acceptance.
