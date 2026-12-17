@@ -4,6 +4,19 @@ All notable changes to Agentic Repository Kit are documented here.
 
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Fewer files to merge by hand after `update`. Decision recorded in `ADR-0044`.
+
+### Changed
+
+- A `scaffold.lock` written before 0.7.0 records no kit version. `update` now finds the base of each customized file by trying the versions published before 0.7.0, newest first, and uses a file only when it matches the hash in the lock. Earlier versions kept those files and applied no kit change.
+- `update` moves the version pins that the kit wrote, in your files too, before it merges. A line that you edited no longer conflicts at every release only because its pin changed. Pins to other versions stay as they are.
+
+### Fixed
+
+- Generated files end with one newline. Thirty files ended with an extra blank line, which markdownlint reports as MD012. Customized files do not change for this reason.
+
 ## [0.19.0] - 2026-12-17
 
 `update` respects an `AGENTS.md` that you rewrote, and `verify` no longer accepts a deleted wiki. Decisions recorded in `ADR-0041` and `ADR-0043`; release recorded in `ADR-0042`.
